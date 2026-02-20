@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diretório - Professores e Escolas</title>
+    <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f4f8; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 30px; border: 3px solid #e1e8ed; }
+    h1 { color: #1a202c; font-size: 2.5em; margin-bottom: 10px; }
+    .subtitle { color: #4a5568; font-size: 1.1em; }
+    .view-tabs { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .view-tab { padding: 10px 20px; border-radius: 8px; border: 2px solid #e1e8ed; background: white; color: #4a5568; cursor: pointer; font-weight: 500; transition: all 0.3s; }
+    .view-tab:hover { background: #f7fafc; border-color: #667eea; }
+    .view-tab.active { background: #667eea; color: white; border-color: #667eea; }
+    .stats { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+    .stat-card { background: #667eea; color: white; padding: 15px 25px; border-radius: 8px; font-size: 0.9em; }
+    .stat-number { font-size: 2em; font-weight: bold; display: block; }
+    .controls { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 30px; border: 3px solid #e1e8ed; }
+    input:not([type="time"]):not([type="checkbox"]), select, textarea { width: 100%; padding: 13px 24px; border: 2px solid #cbd5e0; border-radius: 8px; font-size: 1.2em; font-family: inherit; background: white; color: #1a202c; }
+    input[type="time"] { width: 100%; padding: 12px 20px; border: 2px solid #cbd5e0; border-radius: 8px; font-size: 1em; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 25px; }
+    .card { background: #fafbfc; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s; cursor: pointer; border: 4px solid; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+    .card.expanded { grid-column: 1 / -1; cursor: default; }
+    .card.expanded:hover { transform: none; }
+    .card:nth-child(6n+1) { border-color: #667eea; }
+    .card:nth-child(6n+2) { border-color: #f56565; }
+    .card:nth-child(6n+3) { border-color: #48bb78; }
+    .card:nth-child(6n+4) { border-color: #ed8936; }
+    .card:nth-child(6n+5) { border-color: #9f7aea; }
+    .card:nth-child(6n+6) { border-color: #38b2ac; }
+    .header { background: white; padding: 25px; position: relative; }
+    .name { font-size: 1.4em; font-weight: bold; margin-bottom: 8px; padding-right: 30px; color: #1a202c; }
+    .summary { font-size: 0.95em; color: #4a5568; margin-bottom: 8px; }
+    .last-visit { font-size: 0.85em; color: #667eea; font-weight: 500; margin-top: 4px; }
+    .icon { position: absolute; top: 25px; right: 25px; font-size: 1.5em; transition: transform 0.3s; color: #4a5568; }
+    .card.expanded .icon { transform: rotate(180deg); }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 0.8em; font-weight: 500; color: white; white-space: nowrap; }
+    .body { max-height: 0; overflow: hidden; transition: max-height 0.4s; padding: 0 25px; }
+    .card.expanded .body { max-height: 5000px; padding: 25px; }
+    .sec { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+    .sec:last-child { border-bottom: none; }
+    .sec-title { color: #2d3748; font-size: 1.2em; font-weight: bold; margin-bottom: 12px; }
+    .contact { display: flex; flex-direction: column; gap: 10px; }
+    .contact-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: white; border-radius: 8px; font-size: 0.95em; border: 2px solid #e2e8f0; }
+    .school { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #667eea; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .school-header { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .school-name { font-weight: bold; color: #1a202c; font-size: 1.1em; }
+    .teacher-item { background: #f7fafc; padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 4px solid #667eea; }
+    .teacher-name { font-weight: bold; color: #1a202c; font-size: 1.05em; margin-bottom: 8px; }
+    .teacher-contact { color: #4a5568; font-size: 0.9em; margin-bottom: 10px; }
+    .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 10px; }
+    .class { background: white; padding: 12px; border-radius: 8px; border-left: 3px solid #667eea; font-size: 0.9em; }
+    .class-name { font-weight: bold; color: #1a202c; margin-bottom: 4px; }
+    .class-disc { color: #4a5568; font-size: 0.95em; margin-bottom: 3px; }
+    .class-code { color: #718096; font-size: 0.85em; }
+    .btn { background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; margin-top: 20px; font-weight: 500; transition: background 0.3s; }
+    .btn:hover { background: #5a67d8; }
+    .btn-small { padding: 8px 16px; font-size: 0.9em; margin-top: 0; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    
+    /* Calendário */
+    .calendar-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 3px solid #e1e8ed; }
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .calendar-header h2 { font-size: 1.5em; color: #1a202c; }
+    .calendar-nav { display: flex; gap: 10px; }
+    .calendar-nav button { padding: 8px 16px; border: 2px solid #cbd5e0; background: white; border-radius: 8px; cursor: pointer; font-weight: 500; color: #4a5568; transition: all 0.3s; }
+    .calendar-nav button:hover { border-color: #667eea; color: #667eea; }
+    .calendar-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; text-align: center; font-weight: bold; color: #4a5568; }
+    .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .calendar-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.3s; position: relative; min-height: 80px; border: 2px solid #e2e8f0; }
+    .calendar-day:hover { background: #f7fafc; border-color: #667eea; }
+    .calendar-day.other-month { color: #cbd5e0; }
+    .calendar-day.today { background: #eef2ff; border-color: #667eea; font-weight: bold; }
+    .calendar-day.has-visit { background: #dcfce7; border-color: #16a34a; }
+    .calendar-day-number { font-size: 1.1em; margin-bottom: 4px; }
+    .calendar-day-indicator { width: 6px; height: 6px; background: #16a34a; border-radius: 50%; margin-top: 4px; }
+    
+    /* Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: white; border-radius: 12px; padding: 30px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+    .modal-title { font-size: 1.5em; font-weight: bold; margin-bottom: 20px; color: #1a202c; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #2d3748; }
+    .checkbox-group { max-height: 200px; overflow-y: auto; border: 2px solid #cbd5e0; border-radius: 8px; padding: 10px; }
+    .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 4px; transition: background 0.2s; }
+    .checkbox-item:hover { background: #f7fafc; }
+    .checkbox-item input[type="checkbox"] { width: auto; }
+    .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .visit-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .visit-item { background: #f7fafc; padding: 15px; border-radius: 8px; border-left: 4px solid #667eea; }
+    .visit-time { font-weight: bold; color: #667eea; margin-bottom: 5px; }
+    .visit-school { font-weight: 500; color: #1a202c; margin-bottom: 5px; }
+    .visit-teachers { font-size: 0.9em; color: #4a5568; margin-bottom: 5px; }
+    .visit-obs { font-size: 0.9em; color: #718096; font-style: italic; }
+    .visit-actions { margin-top: 10px; }
+    
+    @media (max-width: 768px) { 
+        .grid { grid-template-columns: 1fr; } 
+        .card.expanded { grid-column: 1; }
+        .calendar-day { min-height: 60px; font-size: 0.9em; }
+    }
+    /* Action buttons bar */
+    .action-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .btn-action { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.95em; transition: all 0.2s; }
+    .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn-insert { background: #22c55e; color: white; }
+    .btn-remove { background: #ef4444; color: white; }
+    .btn-edit { background: #667eea; color: white; }
+    .modal-content label { display: block; margin-top: 12px; margin-bottom: 4px; font-weight: 600; color: #374151; font-size: 0.95em; }
+    .modal-content input, .modal-content select, .modal-content textarea { margin-bottom: 0; }
+    #loadingOverlay { position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 1.2em; color: #667eea; font-weight: 600; }
+    .spinner { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+    <div class="spinner"></div>
+    Carregando dados...
+</div>
+
+<div class="container">
+    <header>
+        <h1>📚 Diretório Completo</h1>
+        <p class="subtitle">Educação Digital, Computação, Programação e IA</p>
+        <div class="view-tabs">
+            <div class="view-tab active" onclick="switchView('professores', this)">👨‍🏫 Professores</div>
+            <div class="view-tab" onclick="switchView('escolas', this)">🏫 Escolas</div>
+            <div class="view-tab" onclick="switchView('agenda', this)">📅 Agenda</div>
+        </div>
+        <div class="stats">
+            <div class="stat-card"><span class="stat-number" id="stat1">0</span><span id="label1">Professores</span></div>
+            <div class="stat-card"><span class="stat-number" id="stat2">0</span><span id="label2">Escolas</span></div>
+            <div class="stat-card"><span class="stat-number" id="stat3">0</span><span>Turmas</span></div>
+        </div>
+    </header>
+
+    <!-- View de Professores -->
+    <div id="view-professores" class="view active">
+        <div class="action-bar">
+            <button class="btn-action btn-insert" onclick="openModalNovoProf()">➕ Novo Professor</button>
+            <button class="btn-action btn-remove" onclick="openModalRemoverProf()">🗑️ Remover Professor</button>
+            <button class="btn-action btn-insert" onclick="openModalNovaTurma()">➕ Inserir Turma</button>
+            <button class="btn-action btn-remove" onclick="openModalRemoverTurma()">🗑️ Remover Turma</button>
+            <button class="btn-action btn-edit" onclick="openModalTags()">🏷️ Editar Tags</button>
+        </div>
+        <div class="controls">
+            <input id="searchProf" placeholder="🔍 Buscar por nome, email, escola ou disciplina..." oninput="renderProf()">
+        </div>
+        <div class="grid" id="gridProf"></div>
+    </div>
+
+    <!-- View de Escolas -->
+    <div id="view-escolas" class="view">
+        <div class="action-bar">
+            <button class="btn-action btn-insert" onclick="openModalNovaTurma()">➕ Inserir Turma</button>
+            <button class="btn-action btn-remove" onclick="openModalRemoverTurma()">🗑️ Remover Turma</button>
+            <button class="btn-action btn-edit" onclick="openModalTags()">🏷️ Editar Tags</button>
+        </div>
+        <div class="controls">
+            <input id="searchEsc" placeholder="🔍 Buscar por nome da escola, professor ou disciplina..." oninput="renderEsc()">
+        </div>
+        <div class="grid" id="gridEsc"></div>
+    </div>
+
+    <!-- View de Agenda -->
+    <div id="view-agenda" class="view">
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <h2 id="currentMonth"></h2>
+                <div class="calendar-nav">
+                    <button onclick="previousMonth()">◀ Anterior</button>
+                    <button onclick="today()">Hoje</button>
+                    <button onclick="nextMonth()">Próximo ▶</button>
+                </div>
+            </div>
+            <div class="calendar-weekdays">
+                <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+            </div>
+            <div class="calendar-days" id="calendarDays"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Visualizar visitas do dia -->
+<div id="dayModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" id="dayModalTitle">Visitas do Dia</div>
+        <div id="dayModalBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Adicionar visita -->
+<div id="visitModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" id="visitModalTitle">Nova Visita</div>
+        <div id="visitModalBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Novo Professor -->
+<div id="modalNovoProf" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">👨‍🏫 Novo Professor</div>
+        <div id="modalNovoProfBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Remover Professor -->
+<div id="modalRemoverProf" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">🗑️ Remover Professor</div>
+        <div id="modalRemoverProfBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Nova Turma -->
+<div id="modalNovaTurma" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">➕ Inserir Turma</div>
+        <div id="modalNovaTurmaBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Remover Turma -->
+<div id="modalRemoverTurma" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">🗑️ Remover Turma</div>
+        <div id="modalRemoverTurmaBody"></div>
+    </div>
+</div>
+
+<!-- Modal: Tags -->
+<div id="modalTags" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">🏷️ Editar Tags das Escolas</div>
+        <div id="modalTagsBody"></div>
+    </div>
+</div>
+
+<script type="module">
+const SEED_DATA = {"VERONICA MARQUES": {"email": "veronica.marques23@escola.pr.gov.br", "telefone": "(45) 99803-3845", "escolas": {"ALBERTO SANTOS DUMONT": [{"turma": "8ºA Manhã", "codigo": "2593663", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2593828", "disciplina": "ED DIG COMP PROG E IA"}]}}, "BRUNA CAROLINE CALABRESI": {"email": "bruna.calabresi@escola.pr.gov.br", "telefone": "(45) 99112-7070", "escolas": {"ALBERTO SANTOS DUMONT": [{"turma": "8ºB Tarde", "codigo": "2593675", "disciplina": "ED DIG COMP PROG E IA"}], "EUCLIDES DA CUNHA": [{"turma": "8A Manhã", "codigo": "2592996", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2593004", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2637968", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2638666", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1F Integral", "codigo": "2638697", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ADRIELLE DA SILVA RODRIGUES": {"email": "adrielle.rodrigues@escola.pr.gov.br", "telefone": "(45) 98421-5324", "escolas": {"ALMIRO SARTORI": [{"turma": "8ºA Manhã", "codigo": "2638829", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª A Tarde", "codigo": "2658582", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª B Tarde", "codigo": "2644936", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DILCEA LOPES DA CRUZ OLIVEIRA": {"email": "dilcea.oliveira@escola.pr.gov.br", "telefone": "(45) 99156-7788", "escolas": {"ALMIRO SARTORI": [{"turma": "8ºB Tarde", "codigo": "2638840", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºC Tarde", "codigo": "2638848", "disciplina": "ED DIG COMP PROG E IA"}]}}, "BRUNO HENRIQUE FELTS": {"email": "bruno.felts@escola.pr.gov.br", "telefone": "(45) 99844-5490", "escolas": {"ANGELO ANTONIO BENEDET": [{"turma": "6A Tarde", "codigo": "2592777", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2592778", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2610647", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2610650", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2592769", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2592771", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2592772", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2592770", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Tarde", "codigo": "2592773", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Tarde", "codigo": "2592774", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2610621", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3B Manhã", "codigo": "2636369", "disciplina": "MATEMATICA II"}]}}, "BRUNA DE OLIVEIRA DOS SANTOS": {"email": "bruno.felts@escola.pr.gov.br", "telefone": "(45) 99958-6876", "escolas": {"ANGELO ANTONIO BENEDET": [{"turma": "1B Manhã", "codigo": "2636479", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DONOVAN HERON PELEGRINI ZANONE": {"email": "donovan.zanone@escola.pr.gov.br", "telefone": "(45) 99114-5631", "escolas": {"ARCANGELO NANDI": [{"turma": "6A Tarde", "codigo": "2647473", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2647485", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2647505", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2647520", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2647537", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2647553", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2649750", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2649755", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2649775", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2678105", "disciplina": "ED DIG COMP PROG E IA"}]}}, "BRAYHAN EMELTON FERREIRA DE BRITO MULLER": {"email": "brayhan.muller@escola.pr.gov.br", "telefone": "(45) 99968-9090", "escolas": {"ARCANGELO NANDI": [{"turma": "8A Tarde", "codigo": "2647560", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2647569", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2647580", "disciplina": "ED DIG COMP PROG E ROBOTICA"}], "CARLOS ZEWE COIMBRA": [{"turma": "8C Tarde", "codigo": "2615876", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2615891", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LEONELI VITT ROJAS": {"email": "leoneli.rojas@escola.pr.gov.br", "telefone": "(45) 99951-0862", "escolas": {"ARNALDO BUSATTO": [{"turma": "8º A Manhã", "codigo": "2594688", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º B Manha", "codigo": "2594726", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º C Manhã", "codigo": "2594761", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º D Tarde", "codigo": "2593343", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º E Tarde", "codigo": "2593373", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º F Tarde", "codigo": "2593457", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º G Tarde", "codigo": "2640152", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª E Manhã", "codigo": "2653798", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª C Manhã", "codigo": "2635981", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª D Manhã", "codigo": "2679169", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ªA Integral", "codigo": "2637636", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ªB Integral", "codigo": "2665488", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ELIANE DE SOUZA FERNANDES": {"email": "eliane.fernandes@escola.pr.gov.br", "telefone": "(45) 99123-8392", "escolas": {"ARNALDO BUSATTO": [{"turma": "1ª A Noite", "codigo": "2600528", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1ª B Noite", "codigo": "2600670", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ANGELA AICHE KITTLAUS BAALBAKI": {"email": "angela.baalbaki@escola.pr.gov.br", "telefone": "(45) 99968-3152", "escolas": {"ARNALDO BUSATTO": [{"turma": "2ªC Noite", "codigo": "2619072", "disciplina": "PROGRAMACAO"}]}}, "MARINA BARCELLA AMARAL": {"email": "marina.amaral@escola.pr.gov.br", "telefone": "(48) 99649-1899", "escolas": {"ARTHUR DA C SILVA": [{"turma": "6A Tarde", "codigo": "2612063", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2612108", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2612125", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6D Tarde", "codigo": "2612146", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2612191", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2612221", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2612245", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Tarde", "codigo": "2612261", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2612341", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2612359", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2612483", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2612518", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Manhã", "codigo": "2612545", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "GABRIELA DE SOUZA LARA": {"email": "gabriela.souza.lara@escola.pr.gov.br", "telefone": "(45) 9968-7050", "escolas": {"ARTHUR DA C SILVA": [{"turma": "8A Manhã", "codigo": "2612291", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2612623", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2A Manhã", "codigo": "2612690", "disciplina": "PROGRAMACAO"}, {"turma": "3A Manhã", "codigo": "2612848", "disciplina": "MATEMATICA II"}]}}, "REGIANE APARECIDA MARTINS": {"email": "regiane.martins@escola.pr.gov.br", "telefone": "(45) 99109-8774", "escolas": {"ARTHUR DA C SILVA": [{"turma": "1B Manhã", "codigo": "2612651", "disciplina": "ED DIG COMP PROG E IA"}]}}, "SIMONE ANDREIA PAETZOLD": {"email": "simone.paetzold@escola.pr.gov.br", "telefone": "(45) 98828-4087", "escolas": {"AURELIO PILOTO": [{"turma": "8A Manhã", "codigo": "2607496", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ADALTO FELIX DE GODOI": {"email": "adalto.godoi@escola.pr.gov.br", "telefone": "(11) 98643-1525", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "8A Manhã", "codigo": "2603095", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2603126", "disciplina": "ED DIG COMP PROG E IA"}]}}, "NAYANE CAMARA DO ROSARIO": {"email": "nayane.rosario@escola.pr.gov.br", "telefone": "(45) 99969-0360", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "8C Tarde", "codigo": "2603163", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2603204", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8E Tarde", "codigo": "2603218", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2720344", "disciplina": "ED DIG COMP PROG E IA"}]}}, "PAULO HENRIQUE RODRIGUES FAUSTINO": {"email": "paulo.rodrigues.faustino@escola.pr.gov.br", "telefone": "(45) 98812-8893", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "1A Manhã", "codigo": "2604117", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2B Manhã", "codigo": "2604190", "disciplina": "PROGRAMACAO"}]}}, "GRAZIELLA DO NASCIMENTO FORTUNATO": {"email": "graziella.fortunato@escola.pr.gov.br", "telefone": "(45) 99966-8928", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "1C Manhã", "codigo": "2639850", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2724829", "disciplina": "ED DIG COMP PROG E IA"}]}}, "TAREK MUSTAFA ISMAIL SHEHADE": {"email": "tarek.shehade@escola.pr.gov.br", "telefone": "(45) 99912-0686", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "1S Manhã", "codigo": "2668665", "disciplina": "ED DIG COMP PROG E IA"}], "ULYSSES GUIMARAES": [{"turma": "1B Manhã", "codigo": "2642233", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Tec Tarde", "codigo": "2640147", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Tec Ag Tarde", "codigo": "2659023", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ROBSON SILVA DOS SANTOS": {"email": "robson.santos08@escola.pr.gov.br", "telefone": "(45) 99946-5279", "escolas": {"AYRTON SENNA DA SILVA": [{"turma": "3B Manhã", "codigo": "2603948", "disciplina": "MATEMATICA II"}]}}, "LUCAS EDUARDO ZARDIN": {"email": "lucas.zardin@escola.pr.gov.br", "telefone": "(45) 99954-9480", "escolas": {"BELO HORIZONTE": [{"turma": "8ºA Tarde", "codigo": "2616172", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºB Tarde", "codigo": "2616186", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºC Tarde", "codigo": "2616207", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºD Tarde", "codigo": "2618744", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2636520", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Noite", "codigo": "2636681", "disciplina": "ED DIG COMP PROG E IA"}], "TANCREDO NEVES (Medianeira)": [{"turma": "8C Tarde", "codigo": "2630362", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8D Tarde", "codigo": "2630376", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Tarde", "codigo": "2630389", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9D Tarde", "codigo": "2630400", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "FABIO JUNIOR COSTA CAMPOS": {"email": "fabio.costa.campos@escola.pr.gov.br", "telefone": "(45) 98433-1084", "escolas": {"CAETANO DE CONTO": [{"turma": "8A Manhã", "codigo": "2607496", "disciplina": "ED DIG COMP PROG E IA"}]}}, "JONATAS BRIGIDO DA SILVA": {"email": "jonatas.brigido.silva@escola.pr.gov.br", "telefone": "(45) 99849-1284", "escolas": {"CARLOS DRUM DE ANDRADE": [{"turma": "6A Tarde", "codigo": "2601961", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2601996", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2602126", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2629509", "disciplina": "ED DIG COMP PROG E IA"}]}}, "CLAUDINEI RIBAS FREDERICO": {"email": "claudinei.frederico@escola.pr.gov.br", "telefone": "(45) 9910-0264", "escolas": {"CARLOS DRUM DE ANDRADE": [{"turma": "6C Tarde", "codigo": "2602041", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2602064", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2602088", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2602102", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2602139", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2602159", "disciplina": "ED DIG COMP PROG E ROBOTICA"}], "CARMELITA S DIAS": [{"turma": "6A Tarde", "codigo": "2625843", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2625856", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2626894", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "CARLOS HENRIQUE SCHNEIDER": {"email": "carlos.henrique.schneider@escola.pr.gov.br", "telefone": "(45) 99940-3285", "escolas": {"CARLOS DRUM DE ANDRADE": [{"turma": "9A Manhã", "codigo": "2602191", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2602218", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Manhã", "codigo": "2602231", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "LORENZO CANETE FULGENCIO DE LIMA": {"email": "lorenzo.fulgencio.lima@escola.pr.gov.br", "telefone": "(45) 9815-9789", "escolas": {"CARLOS DRUM DE ANDRADE": [{"turma": "1A Tec Manhã", "codigo": "2665574", "disciplina": "ED DIG COMP PROG E IA"}]}}, "EDRIELTON DOS SANTOS GARCIA": {"email": "edrielton.garcia@escola.pr.gov.br", "telefone": "(45) 99817-0664", "escolas": {"CARLOS ZEWE COIMBRA": [{"turma": "8A Manhã", "codigo": "2615251", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2615284", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2615435", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2615458", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LUAN HENRIQUE CAPPONI": {"email": "luan.capponi@escola.pr.gov.br", "telefone": "(45) 99117-6300", "escolas": {"CARLOS ZEWE COIMBRA": [{"turma": "2B Manhã", "codigo": "2615512", "disciplina": "PROGRAMACAO"}, {"turma": "3B Manhã", "codigo": "2615550", "disciplina": "MATEMATICA II"}]}}, "JONNATHAN DA SILVA": {"email": "jonnathan.silva@escola.pr.gov.br", "telefone": "(45) 99951-7825", "escolas": {"CARMELITA S DIAS": [{"turma": "7A Manhã", "codigo": "2625873", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2625899", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2625925", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2625953", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Manhã", "codigo": "2625980", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2626001", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8D Tarde", "codigo": "2626024", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2626047", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2626062", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Tarde", "codigo": "2626081", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2626150", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2636610", "disciplina": "ED DIG COMP PROG E IA"}]}}, "RUBERZAN RICARDO DA SILVA": {"email": "ruberzan.silva@escola.pr.gov.br", "telefone": "(45) 98812-6397", "escolas": {"CASTELO BRANCO (São Miguel)": [{"turma": "8A Manhã", "codigo": "2621316", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2621330", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2621883", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LEONARDO RICARDO NUNES": {"email": "l.nunes@escola.pr.gov.br", "telefone": "(45) 99962-4439", "escolas": {"CASTELO BRANCO (São Miguel)": [{"turma": "1B Manhã", "codigo": "2638850", "disciplina": "ED DIG COMP PROG E IA"}]}}, "KARL HARUO KIMURA DE MORAES": {"email": "karl.moraes@escola.pr.gov.br", "telefone": "(45) 99915-5050", "escolas": {"CASTELO BRANCO (São Miguel)": [{"turma": "1C Noite", "codigo": "2722532", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2D Noite", "codigo": "2637448", "disciplina": "PROGRAMACAO"}]}}, "VERA LUCIA DE OLIVEIRA MALAGGI": {"email": "malaggi.vera@escola.pr.gov.br", "telefone": "(45) 9970-2778", "escolas": {"CASTELO BRANCO (São Miguel)": [{"turma": "4C EJA Noite", "codigo": "2639995", "disciplina": "ED DIG COMP PROG E IA"}]}}, "MARIA ISABEL ZIPF SIMOES D OLIVEIRA": {"email": "d.oliveira.maria1706@escola.pr.gov.br", "telefone": "(45) 99823-9132", "escolas": {"CASTELO BRANCO (São Miguel)": [{"turma": "4D EJA Noite", "codigo": "2639295", "disciplina": "ED DIG COMP PROG E IA"}]}}, "JOAO PAULO DE SOUZA MIGLIOLI": {"email": "joao.miglioli@escola.pr.gov.br", "telefone": "(45) 98815-7740", "escolas": {"CASTELO BRANCO (Foz do Iguaçu)": [{"turma": "6A Tarde", "codigo": "2598200", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2598232", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2598232", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2598491", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2599816", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2602501", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2602476", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2602480", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2608385", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2641577", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2B Manhã", "codigo": "2608867", "disciplina": "PROGRAMACAO"}]}}, "GREISY DARLING CORREA": {"email": "greisy.correa@escola.pr.gov.br", "telefone": "(45) 9917-7065", "escolas": {"CASTELO BRANCO (Foz do Iguaçu)": [{"turma": "8A Manhã", "codigo": "2598530", "disciplina": "ED DIG COMP PROG E ROBOTICA"}], "JORGE SCHIMMELPFENG": [{"turma": "8A Tarde", "codigo": "2631189", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2631197", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2631210", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2644401", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2650234", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Téc Manhã", "codigo": "2644130", "disciplina": "ED DIG COMP PROG E IA"}], "BARÃO DO RIO BRANCO": [{"turma": "1A Téc EM Manhã", "codigo": "2664518", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Téc EM Manhã", "codigo": "2664526", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2B Manhã", "codigo": "2610918", "disciplina": "PROGRAMACAO"}]}}, "MARCOS SILVA": {"email": "marcos.silva1504@escola.pr.gov.br", "telefone": "(45) 9944-6704", "escolas": {"CASTELO BRANCO (Foz do Iguaçu)": [{"turma": "3A Manhã", "codigo": "2609286", "disciplina": "MATEMATICA II"}]}}, "SARA OSOWSKI MIERES": {"email": "sara.mieres@escola.pr.gov.br", "telefone": "(45) 99828-5851", "escolas": {"CATARATAS DO IGUACU": [{"turma": "8A Manhã", "codigo": "2626392", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2626404", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2640378", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2635427", "disciplina": "ED DIG COMP PROG E IA"}]}}, "EVERTON LUIS GULARTE PEIXOTO": {"email": "everton.gularte.peixoto@escola.pr.gov.br", "telefone": "(45) 99106-5353", "escolas": {"CATARATAS DO IGUACU": [{"turma": "8C Tarde", "codigo": "2626333", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2626343", "disciplina": "ED DIG COMP PROG E IA"}]}}, "VANIA MARIA GREGORIO": {"email": "vania.gregorio@escola.pr.gov.br", "telefone": "(45) 99979-2793", "escolas": {"CATARATAS DO IGUACU": [{"turma": "1C Noite", "codigo": "2633329", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ALBINO GIBOSKI SOBRINHO": {"email": "albino.sobrinho@escola.pr.gov.br", "telefone": "(45) 98809-8006", "escolas": {"CATARATAS DO IGUACU": [{"turma": "3D Noite", "codigo": "2633409", "disciplina": "MATEMATICA II"}]}}, "ROSANE CAMILO DE ANDRADE": {"email": "rosane.andrade@escola.pr.gov.br", "telefone": "(45) 99933-9683", "escolas": {"CEEBJA PROF ORIDES B GUERRA-EF M": [{"turma": "Módulo 4 A Manhã", "codigo": "2626037", "disciplina": "MATEMATICA II"}]}}, "CARLOS ANTONIO ROSOTTI": {"email": "carlos.rosotti@escola.pr.gov.br", "telefone": "(45) 99914-6504", "escolas": {"CEEBJA PROF ORIDES B GUERRA-EF M": [{"turma": "Módulo 4 B Manhã", "codigo": "2626052", "disciplina": "MATEMATICA II"}, {"turma": "Módulo 4 B Noite", "codigo": "2666405", "disciplina": "MATEMATICA II"}]}}, "FRANCISCO DE ASSIS ONORIO": {"email": "francisco.onorio@escola.pr.gov.br", "telefone": "(45) 99810-1553", "escolas": {"CEEBJA PROF ORIDES B GUERRA-EF M": [{"turma": "Módulo 4 A Noite", "codigo": "2626111", "disciplina": "MATEMATICA II"}]}}, "DANIELLI OVSIANY BECKER": {"email": "danielli.becker@escola.pr.gov.br", "telefone": "(45) 99914-4803", "escolas": {"CEEBJA PROF ORIDES B GUERRA-EF M": [{"turma": "Módulo 4 A Tarde", "codigo": "2670027", "disciplina": "MATEMATICA II"}]}}, "CASSIANO RICARDO GALLI": {"email": "cassiano.galli@escola.pr.gov.br", "telefone": "(45) 99943-3341", "escolas": {"CENTRO EST EDUC PROFIS MANOEL M PENA": [{"turma": "1A Integral", "codigo": "2644979", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Integral", "codigo": "2644999", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Integral", "codigo": "2645003", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Integral", "codigo": "2645012", "disciplina": "ED DIG COMP PROG E IA"}]}}, "MICHELI BEN": {"email": "micheli.ben@escola.pr.gov.br", "telefone": "(45) 99922-6810", "escolas": {"COELHO NETO": [{"turma": "8A Manhã", "codigo": "2611313", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2611331", "disciplina": "ED DIG COMP PROG E IA"}]}}, "SUELY SCHMIDT BUENO": {"email": "suely.bueno@escola.pr.gov.br", "telefone": "(45) 99818-0361", "escolas": {"COELHO NETO": [{"turma": "3A Manhã", "codigo": "2611382", "disciplina": "MATEMATICA II"}]}}, "ALINE SORAIA DA CONCEICAO": {"email": "aline.soraia.conceicao@escola.pr.gov.br", "telefone": "(45) 99118-8921", "escolas": {"COSTA E SILVA (Foz do Iguaçu)": [{"turma": "6A Tarde", "codigo": "2632095", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2632095", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2632099", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Manhã", "codigo": "2632100", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2632102", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2632109", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Tarde", "codigo": "2632111", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2632112", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2632128", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2632137", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2632114", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2632118", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Tarde", "codigo": "2632145", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9D Tarde", "codigo": "2632148", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "2C Manhã", "codigo": "2632293", "disciplina": "PROGRAMACAO"}]}}, "LETICIA BOSSLE DE CHAVES SOARES": {"email": "soares.leticia@escola.pr.gov.br", "telefone": "(45) 99525-1528", "escolas": {"COSTA E SILVA (Foz do Iguaçu)": [{"turma": "1A Manhã", "codigo": "2632219", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2632257", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2698511", "disciplina": "ED DIG COMP PROG E IA"}]}}, "MARCIO CEZAR DIEHL": {"email": "marcio.diehl@escola.pr.gov.br", "telefone": "(45) 99860-9027", "escolas": {"COSTA E SILVA (Itaipulândia)": [{"turma": "8ºA Manhã", "codigo": "2638829", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºB Manhã", "codigo": "2601752", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºC Manhã", "codigo": "2611118", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8ºD Tarde", "codigo": "2604472", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Noite", "codigo": "2727753", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2A Noite", "codigo": "2628698", "disciplina": "PROGRAMACAO"}, {"turma": "2B Noite", "codigo": "2628570", "disciplina": "PROGRAMACAO"}]}}, "BRUNA ALICE PINTO DE SOUZA": {"email": "sbruna@escola.pr.gov.br", "telefone": "(45) 99945-7314", "escolas": {"COSTA E SILVA (Itaipulândia)": [{"turma": "1P", "codigo": "Manhã", "disciplina": "2653927"}, {"turma": "1M Manhã", "codigo": "2653932", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1T Manhã", "codigo": "2636920", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3A Manhã", "codigo": "2602988", "disciplina": "MATEMATICA II"}]}}, "VICTOR LUIZ MARCHI": {"email": "victor.luiz.marchi@escola.pr.gov.br", "telefone": "(45) 99838-9024", "escolas": {"EDUARDO MICHELIS": [{"turma": "8A Manhã", "codigo": "2594772", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2594788", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tarde", "codigo": "2595283", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tec Tarde", "codigo": "2643737", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Noite", "codigo": "2693267", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Integral", "codigo": "2637164", "disciplina": "ED DIG COMP PROG E IA"}], "SANTOS DUMONT": [{"turma": "8B Manhã  (Multiano)", "codigo": "2647313", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LEANDRO MARCOS WEIZENMANN": {"email": "leandro.weizenmann@escola.pr.gov.br", "telefone": "(45) 92000-0440", "escolas": {"EDUARDO MICHELIS": [{"turma": "2B Noite", "codigo": "2595479", "disciplina": "PROGRAMACAO"}, {"turma": "3B Noite", "codigo": "2595216", "disciplina": "MATEMATICA II"}]}}, "GABRIEL HENRIQUE DE SA BISPO": {"email": "gabriel.bispo@escola.pr.gov.br", "telefone": "(45) 98422-2116", "escolas": {"EUCLIDES DA CUNHA": [{"turma": "8C Tarde", "codigo": "2593125", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2593136", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8E Tarde", "codigo": "2593144", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1G Tarde", "codigo": "2731057", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1N Tarde", "codigo": "2675879", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1P Noite", "codigo": "2689043", "disciplina": "ED DIG COMP PROG E IA"}]}}, "GILSON ROSTIROLLA": {"email": "gilson.rostirolla@escola.pr.gov.br", "telefone": "(45) 9967-2988", "escolas": {"EUCLIDES DA CUNHA": [{"turma": "2T Tarde", "codigo": "2651867", "disciplina": "PROGRAMACAO"}]}}, "MARCOS DIEGO FRACARO": {"email": "fracaro.marcos@escola.pr.gov.br", "telefone": "(45) 99808-1097", "escolas": {"EUCLIDES DA CUNHA": [{"turma": "3A Noite", "codigo": "2593756", "disciplina": "MATEMATICA II"}]}}, "NILTON JOSE FARIAS": {"email": "nilton.farias@escola.pr.gov.br", "telefone": "(45) 99908-2203", "escolas": {"FLAVIO WARKEN": [{"turma": "8A Manhã", "codigo": "2598672", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2598702", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2598431", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2598461", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8E Tarde", "codigo": "2646742", "disciplina": "ED DIG COMP PROG E IA"}]}}, "VICTOR MATHEUS DE SOUZA MULLER": {"email": "victor.souza.muller@escola.pr.gov.br", "telefone": "(45) 98416-9058", "escolas": {"FLAVIO WARKEN": [{"turma": "1A Manhã", "codigo": "2599745", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2693694", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Téc Manhã", "codigo": "2644054", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Téc Manhã", "codigo": "2693864", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Téc Integral", "codigo": "2644014", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LUCAS TEIXEIRA DOS REIS": {"email": "lucas.teixeira.reis@escola.pr.gov.br", "telefone": "(45) 8413-1208", "escolas": {"FLAVIO WARKEN": [{"turma": "1B Noite", "codigo": "2723704", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3D Noite", "codigo": "2650132", "disciplina": "MATEMATICA II"}]}}, "YASMIN DAYANA ESTINGELIN VICENTE": {"email": "yasmin.estingelin.vicente@escola.pr.gov.br", "telefone": "(12) 3456-7890", "escolas": {"MONSENHOR GUILHERME": [{"turma": "6A Integral", "codigo": "2612886", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Integral", "codigo": "2612926", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Integral", "codigo": "2612960", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Integral", "codigo": "2614147", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2614216", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Integral", "codigo": "2614233", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Integral", "codigo": "2668855", "disciplina": "ED DIG COMP PROG E IA"}]}}, "JULIERTON MARQUES DA SILVA KRAUS": {"email": "julierton.kraus@escola.pr.gov.br", "telefone": "(45) 99932-6662", "escolas": {"MONSENHOR GUILHERME": [{"turma": "8A Integral", "codigo": "2614147", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Integral", "codigo": "2614192", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "FABIANO GONCALVES DE ARAUJO": {"email": "araujo.fabiano@escola.pr.gov.br", "telefone": "(45) 99805-6888", "escolas": {"GUSTAVO D DA SILVA": [{"turma": "8A Tarde", "codigo": "2621565", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2621591", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2660443", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2640320", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2640325", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2640340", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ANDRE SPILLER": {"email": "andre.spiller@escola.pr.gov.br", "telefone": "(45) 99980-8363", "escolas": {"IPE ROXO": [{"turma": "6A Tarde", "codigo": "2601253", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2603641", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2603675", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2603741", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2603772", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2603796", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Tarde", "codigo": "2603838", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Tarde", "codigo": "2603951", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2603982", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2604072", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8D Tarde", "codigo": "2604113", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2604254", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2604289", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Manhã", "codigo": "2604311", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2604479", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2638741", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ROBINSON GONZALEZ VALDEZ": {"email": "robinson.valdez@escola.pr.gov.br", "telefone": "(45) 99902-1331", "escolas": {"IPE ROXO": [{"turma": "3B Manhã", "codigo": "2604719", "disciplina": "MATEMATICA II"}]}}, "HASSAN ALI AWALE": {"email": "hassan.awale@escola.pr.gov.br", "telefone": "(45) 99151-8880", "escolas": {"JOAO M MONDRONE": [{"turma": "8º A Tarde", "codigo": "2608514", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º B Tarde", "codigo": "2608610", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º C Tarde", "codigo": "2608624", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8º D Tarde", "codigo": "2608654", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3G Manhã", "codigo": "2610193", "disciplina": "MATEMATICA II"}]}}, "JOANNA KONDER PINTO LEMOS": {"email": "joanna.lemos@escola.pr.gov.br", "telefone": "(21) 99179-9722", "escolas": {"JOAO M MONDRONE": [{"turma": "1T Manhã", "codigo": "2675651", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2608943", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2650791", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1S Tarde", "codigo": "2637091", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1F Integral", "codigo": "2637064", "disciplina": "ED DIG COMP PROG E IA"}]}}, "RICARDO MARCELO HORONZI": {"email": "ricardo.horonzi@escola.pr.gov.br", "telefone": "(45) 99817-7480", "escolas": {"JOAO M MONDRONE": [{"turma": "1M Noite", "codigo": "2636830", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1Z Noite", "codigo": "2637365", "disciplina": "ED DIG COMP PROG E IA"}]}}, "GISELI ROSIN HOBOLD": {"email": "giseli.hobold@escola.pr.gov.br", "telefone": "(45) 98809-0295", "escolas": {"JOAO M MONDRONE": [{"turma": "2D Manhã", "codigo": "2609402", "disciplina": "PROGRAMACAO"}]}}, "IGOR SIQUEIRA DALL AGNOL": {"email": "igor.agnol@escola.pr.gov.br", "telefone": "(45) 99979-4217", "escolas": {"JOAO M MONDRONE": [{"turma": "2J Noite", "codigo": "2649310", "disciplina": "PROGRAMACAO"}], "TANCREDO NEVES (Medianeira)": [{"turma": "8B Manhã", "codigo": "2630437", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2630455", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2630475", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "3B Manhã", "codigo": "2630632", "disciplina": "MATEMATICA II"}], "CENTRO EST EDUC PROFIS DE MEDIANEIRA": [{"turma": "1A Tarde", "codigo": "2658150", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tarde", "codigo": "2649353", "disciplina": "ED DIG COMP PROG E IA"}]}}, "PABLO MONTEIRO CARNEIRO": {"email": "pablo.monteiro.carneiro@escola.pr.gov.br", "telefone": "(45) 9997-7576", "escolas": {"JORGE SCHIMMELPFENG": [{"turma": "2C Manhã", "codigo": "2648638", "disciplina": "PROGRAMACAO"}, {"turma": "3C Manhã", "codigo": "2637727", "disciplina": "MATEMATICA II"}], "DOM PEDRO II (Foz do Iguaçu)": [{"turma": "2E Noite", "codigo": "2634837", "disciplina": "PROGRAMACAO"}]}}, "EVERTON WILLIAM MELCHIOR DO PRADO": {"email": "everton.melchior.prado@escola.pr.gov.br", "telefone": "(45) 98405-6220", "escolas": {"JUSCELINO K DE OLIVEIRA": [{"turma": "8A Tarde", "codigo": "2612258", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2612279", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2612293", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DOUGLAS DE AQUINO MENDES": {"email": "douglas.aquino.mendes@escola.pr.gov.br", "telefone": "(45) 99155-9691", "escolas": {"JUSCELINO K DE OLIVEIRA": [{"turma": "1A Manhã", "codigo": "2638495", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2638498", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2638525", "disciplina": "ED DIG COMP PROG E IA"}]}}, "GABRIEL FELIPE MARCOLIN": {"email": "gabriel_felpe@escola.pr.gov.br", "telefone": "(45) 99862-6166", "escolas": {"KENNEDY": [{"turma": "6A Manhã", "codigo": "2612063", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Manhã", "codigo": "2605902", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2605875", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2605953", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Tarde", "codigo": "2605998", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Tarde", "codigo": "2606031", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "LADI ROQUE DEPARIS JUNIOR": {"email": "ladi.junior@escola.pr.gov.br", "telefone": "(45) 99119-1059", "escolas": {"KENNEDY": [{"turma": "1A Manha", "codigo": "2606148", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manha", "codigo": "2699772", "disciplina": "ED DIG COMP PROG E IA"}], "PEDRO AMERICO": [{"turma": "6A Integral", "codigo": "2595398", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Integral", "codigo": "2595431", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2595465", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2595521", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "ALBERTO PASQUINI NETO": {"email": "neto.alberto@escola.pr.gov.br", "telefone": "(45) 99994-5371", "escolas": {"MANOEL KONNER": [{"turma": "6A Integral", "codigo": "2612779", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Integral", "codigo": "2612835", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Integral", "codigo": "2612871", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Integral", "codigo": "2612894", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2612933", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Integral", "codigo": "2612961", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2612991", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Integral", "codigo": "2613000", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "TIAGO PAULO SIMONETTI CANZI": {"email": "tiago.canzi@escola.pr.gov.br", "telefone": "(45) 99820-8068", "escolas": {"MANOEL KONNER": [{"turma": "1A Integral", "codigo": "2613140", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1F Integral", "codigo": "2664087", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LEANDRO FRIEDRICH": {"email": "leandro.friedrich@escola.pr.gov.br", "telefone": "(45) 99913-1709", "escolas": {"MARALUCIA": [{"turma": "8ºA Manhã", "codigo": "2594061", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2594145", "disciplina": "ED DIG COMP PROG E IA"}], "TANCREDO NEVES (Medianeira)": [{"turma": "8A Manhã", "codigo": "2630419", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Tec Manhã", "codigo": "2692743", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2630492", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tec2 Manhã", "codigo": "2644638", "disciplina": "ED DIG COMP PROG E IA"}]}}, "WANDERSON THIAGO PIRES FURLAN": {"email": "wanderson.furlan@escola.pr.gov.br", "telefone": "(45) 99803-3729", "escolas": {"MARIANO C PAGANOTO": [{"turma": "8A Manhã", "codigo": "2639388", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2639418", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2639522", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8E Tarde", "codigo": "2639544", "disciplina": "ED DIG COMP PROG E IA"}]}}, "BRUNA KELLY BEIRIZ ROSA": {"email": "bruna.beiriz.rosa@escola.pr.gov.br", "telefone": "(45) 99958-7566", "escolas": {"MARIANO C PAGANOTO": [{"turma": "8B Manhã", "codigo": "2639403", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2716645", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2662282", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2662153", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1E Téc Manhã", "codigo": "2711912", "disciplina": "ED DIG COMP PROG E IA"}]}}, "RODNEY BATISTA JUNIOR": {"email": "j.rodney@escola.pr.gov.br", "telefone": "(45) 98415-4779", "escolas": {"MARIANO C PAGANOTO": [{"turma": "1M Téc Manhã", "codigo": "2662056", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3C Noite", "codigo": "2668909", "disciplina": "MATEMATICA II"}]}}, "ROGER MARQUES DA SILVA": {"email": "marques.silva.roger@escola.pr.gov.br", "telefone": "(45) 98841-8837", "escolas": {"MARIANO C PAGANOTO": [{"turma": "2C Noite", "codigo": "2663309", "disciplina": "PROGRAMACAO"}]}}, "VANESSA PIACENTINI VOGELMANN": {"email": "vanessa.vogelmann@escola.pr.gov.br", "telefone": "(45) 99984-4421", "escolas": {"NAIRA FELLINI": [{"turma": "6ºA Tarde", "codigo": "2625607", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºB Tarde", "codigo": "2625607", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºC Tarde", "codigo": "2625669", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºD Tarde", "codigo": "2625715", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºE Tarde", "codigo": "2625735", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºF Tarde", "codigo": "2625753", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºA Tarde", "codigo": "2626072", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºB Tarde", "codigo": "2626124", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºC Tarde", "codigo": "2626284", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºD Tarde", "codigo": "2626308", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºA Manhã", "codigo": "2625688", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºB Manhã", "codigo": "2626692", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºC Manhã", "codigo": "2626717", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºD Tarde", "codigo": "2626748", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9ºD Tarde", "codigo": "2627015", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "THIAGO DE MELO BARROS": {"email": "thiago.melo.barros@escola.pr.gov.br", "telefone": "(45) 99119-2320", "escolas": {"NAIRA FELLINI": [{"turma": "9ºA Manhã", "codigo": "2626896", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9ºB Manhã", "codigo": "2626906", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9ºC Manhã", "codigo": "2626933", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2633548", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Téc Manhã", "codigo": "2652429", "disciplina": "ED DIG COMP PROG E IA"}], "OLAVO BILAC": [{"turma": "1A Noite", "codigo": "2593467", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2A Noite", "codigo": "2593482", "disciplina": "PROGRAMACAO"}]}}, "MARCOS SANTOS DE MATTOS": {"email": "marcos.santos.mattos@escola.pr.gov.br", "telefone": "(45) 99847-4636", "escolas": {"NAIRA FELLINI": [{"turma": "3B Manhã", "codigo": "2653543", "disciplina": "MATEMATICA II"}]}}, "JOYCE FRANCIELLE LUIZ": {"email": "joyce.luiz@escola.pr.gov.br", "telefone": "(45) 99931-2579", "escolas": {"NESTOR V DOS SANTOS": [{"turma": "6ºA Manhã", "codigo": "2593228", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºB Manhã", "codigo": "2593272", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºC Tarde", "codigo": "2593328", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºD Tarde", "codigo": "2593375", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºE Tarde", "codigo": "2593477", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºF Tarde", "codigo": "2640364", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºA Manhã", "codigo": "2593752", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºB Manhã", "codigo": "2593790", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºC Tarde", "codigo": "2593868", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºD Tarde", "codigo": "2593966", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºE Tarde", "codigo": "2594016", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}]}}, "EMERSON ALEXANDRE DA ROSA": {"email": "emerson.alexandre.rosa@escola.pr.gov.br", "telefone": "(45) 99991-2705", "escolas": {"NESTOR V DOS SANTOS": [{"turma": "7ºF Tarde", "codigo": "2594049", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "1B Manhã", "codigo": "2607210", "disciplina": "ED DIG COMP PROG E IA"}], "SANTA ROSA DO OCOI": [{"turma": "8A Manhã", "codigo": "2601507", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2635746", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2A Manhã", "codigo": "2604918", "disciplina": "PROGRAMACAO"}]}}, "ELIS REGINA CAPELIN DORNELES": {"email": "elis.dorneles@escola.pr.gov.br", "telefone": "(45) 9830-0725", "escolas": {"NESTOR V DOS SANTOS": [{"turma": "7ºG Tarde", "codigo": "2594086", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "8ºC Tarde", "codigo": "2594236", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "8ºD Tarde", "codigo": "2594265", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "8ºE Tarde", "codigo": "2594410", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "9ºC Tarde", "codigo": "2595764", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "9ºD Tarde", "codigo": "2596073", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "1A Manhã", "codigo": "2607036", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1F Manhã", "codigo": "2644706", "disciplina": "ED DIG COMP PROG E IA"}]}}, "EDEVANIO JOAO GONCALVES": {"email": "edevanio.goncalves@escola.pr.gov.br", "telefone": "(45) 98408-2562", "escolas": {"NESTOR V DOS SANTOS": [{"turma": "2B Manhã", "codigo": "2607362", "disciplina": "PROGRAMACAO"}]}}, "MARIO JULIANO NAUTA MANENTI": {"email": "mario.manenti@escola.pr.gov.br", "telefone": "(45) 99967-9272", "escolas": {"NESTOR V DOS SANTOS": [{"turma": "3B Manhã", "codigo": "2607522", "disciplina": "MATEMATICA II"}]}}, "ANA PAULA SINHORINI DE SOUZA FERREIRA": {"email": "ana.souza.ferreira04@escola.pr.gov.br", "telefone": "(45) 99986-7358", "escolas": {"OLAVO BILAC": [{"turma": "6ºA Integral", "codigo": "2593204", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºB Integral", "codigo": "2593226", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6ºC Integral", "codigo": "2593243", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºA Integral", "codigo": "2593260", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºB Integral", "codigo": "2593275", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7ºC Integral", "codigo": "2593286", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºA Integral", "codigo": "2593299", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8ºB Integral", "codigo": "2593317", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9ºA Integral", "codigo": "2593330", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9ºB Integral", "codigo": "2593353", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "EDUARDA IRENE COLUSSI": {"email": "eduarda.colussi@escola.pr.gov.br", "telefone": "(45) 99930-6037", "escolas": {"OLAVO BILAC": [{"turma": "4A EJA Noite", "codigo": "2730307", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LEONARDO ALEXANDRE VELTRONE": {"email": "leonardo.veltrone@escola.pr.gov.br", "telefone": "(45) 92000-4633", "escolas": {"PAULO FREIRE": [{"turma": "6A Integral", "codigo": "2593915", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Integral", "codigo": "2593937", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Integral", "codigo": "2593187", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Integral", "codigo": "2593095", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "DADIV PAIVA ALMEIDA DOS SANTOS": {"email": "dadiv.santos@escola.pr.gov.br", "telefone": "(45) 99124-9539", "escolas": {"PAULO FREIRE": [{"turma": "7A Integral", "codigo": "2593088", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2593845", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Integral", "codigo": "2593878", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Integral", "codigo": "2593893", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2593988", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Integral", "codigo": "2594033", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Integral", "codigo": "2594073", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Integral", "codigo": "2682753", "disciplina": "ED DIG COMP PROG E IA"}]}}, "VALDECI MARTINS RODRIGUES": {"email": "valdeci.rodrigues@escola.pr.gov.br", "telefone": "(45) 99916-7044", "escolas": {"PAULO FREIRE": [{"turma": "EJA 4A", "codigo": "2603658", "disciplina": "MATEMATICA II"}]}}, "CAROLINI OLIVEIRA ROSSI": {"email": "carolini.rossi@escola.pr.gov.br", "telefone": "(45) 99982-5693", "escolas": {"PEDRO II (São Miguel)": [{"turma": "6ºA Integral", "codigo": "2593276", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "6ºB Integral", "codigo": "2639239", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºA Integral", "codigo": "2593335", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "7ºB Integral", "codigo": "2593363", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "8ºA Integral", "codigo": "2593412", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "9ºA Integral", "codigo": "2593428", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}, {"turma": "9ºB Integral", "codigo": "2593442", "disciplina": "ED DIG COMP PROG E PROGRAMACAO"}]}}, "SUELEN SPECHT CALEGARO MILIOLI": {"email": "suelen.calegaro@escola.pr.gov.br", "telefone": "(45) 98404-5799", "escolas": {"PEDRO II (São Miguel)": [{"turma": "1A Manhã", "codigo": "2593484", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "3A Manhã", "codigo": "2593510", "disciplina": "MATEMATICA II"}], "PEDRO V PARIGOT DE SOUZA": [{"turma": "1A Manhã", "codigo": "2594793", "disciplina": "ED DIG COMP PROG E IA"}]}}, "MARILUCIA BEN DOS REIS": {"email": "marilucia.reis@escola.pr.gov.br", "telefone": "(45) 99931-6084", "escolas": {"DOM PEDRO II (Foz do Iguaçu)": [{"turma": "8A Manhã", "codigo": "2639388", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2626479", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2626532", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8E Tarde", "codigo": "2626553", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2635362", "disciplina": "ED DIG COMP PROG E IA"}]}}, "VANESSA GOMES STUANI": {"email": "vanessa.stuani@escola.pr.gov.br", "telefone": "(45) 99853-7731", "escolas": {"DOM PEDRO II (Foz do Iguaçu)": [{"turma": "8C Manhã", "codigo": "2626492", "disciplina": "ED DIG COMP PROG E IA"}], "ULYSSES GUIMARAES": [{"turma": "8E Tarde", "codigo": "2634620", "disciplina": "ED DIG COMP PROG E IA"}]}}, "BEATRIZ PEREIRA KIMURA": {"email": "beatriz.kimura@escola.pr.gov.br", "telefone": "(45) 999101-7917", "escolas": {"DOM PEDRO II (Foz do Iguaçu)": [{"turma": "1C Noite", "codigo": "2634803", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Noite", "codigo": "2698950", "disciplina": "ED DIG COMP PROG E IA"}]}}, "MATHEUS GRAEFF": {"email": "matheus.graeff@escola.pr.gov.br", "telefone": "(45) 98405-8920", "escolas": {"DOM PEDRO II (Foz do Iguaçu)": [{"turma": "3F Noite", "codigo": "2634969", "disciplina": "MATEMATICA II"}]}}, "ANA CAROLINE ALVES DA CUNHA DOZZO": {"email": "ana.dozzo@escola.pr.gov.br", "telefone": "(45) 99924-5521", "escolas": {"PEDRO V PARIGOT DE SOUZA": [{"turma": "8A Manhã", "codigo": "2594704", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2595426", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2595444", "disciplina": "ED DIG COMP PROG E IA"}]}}, "JONAS CARRADORE": {"email": "jonas.carradore@escola.pr.gov.br", "telefone": "(45) 99112-2729", "escolas": {"PEDRO V PARIGOT DE SOUZA": [{"turma": "1A Noite", "codigo": "2597806", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ANA CAROLINA FREITAS": {"email": "freitas.ana09@escola.pr.gov.br", "telefone": "(45) 99907-0387", "escolas": {"PIONEIROS": [{"turma": "6A Integral", "codigo": "2615335", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Integral", "codigo": "2615377", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Integral", "codigo": "2662753", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2615822", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Integral", "codigo": "2615859", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Integral", "codigo": "2615882", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Integral", "codigo": "2615974", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Integral", "codigo": "2616000", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "RAQUEL RODRIGUES DIAS": {"email": "r.dias@escola.pr.gov.br", "telefone": "(45) 99823-6241", "escolas": {"PIONEIROS": [{"turma": "7A Integral", "codigo": "2615406", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Integral", "codigo": "2615440", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Integral", "codigo": "2615456", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2615952", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "MICAELLI TEODORO FERREIRA": {"email": "micaelli.ferreira@escola.pr.gov.br", "telefone": "(45) 99828-6209", "escolas": {"PIONEIROS": [{"turma": "3A Integral", "codigo": "2616085", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "BRUNA NASCIMENTO DE SOUZA": {"email": "bruna.nascimento.souza@escola.pr.gov.br", "telefone": "(45) 98830-7668", "escolas": {"POL MILITAR DE FOZ DO IGUACU": [{"turma": "8A Tarde", "codigo": "2631154", "disciplina": "EDUCACAO DIGITAL E COMPUTACAO"}, {"turma": "8B Tarde", "codigo": "2631169", "disciplina": "EDUCACAO DIGITAL E COMPUTACAO"}, {"turma": "8C Tarde", "codigo": "2631182", "disciplina": "EDUCACAO DIGITAL E COMPUTACAO"}, {"turma": "8D Tarde", "codigo": "2640601", "disciplina": "EDUCACAO DIGITAL E COMPUTACAO"}]}}, "JEFFERSON RODRIGUES DA CRUZ": {"email": "jefferson.cruz@escola.pr.gov.br", "telefone": "(45) 99916-4472", "escolas": {"POL MILITAR DE FOZ DO IGUACU": [{"turma": "3C Manhã", "codigo": "2640638", "disciplina": "PENSAMENTO COMPUTACIONAL"}, {"turma": "3D Manhã", "codigo": "2640663", "disciplina": "PENSAMENTO COMPUTACIONAL"}, {"turma": "3E Manhã", "codigo": "2669393", "disciplina": "PENSAMENTO COMPUTACIONAL"}]}}, "DILEUSA GONCALVES CAMARGO": {"email": "dileusa.rheinheimer@escola.pr.gov.br", "telefone": "(45) 98809-4741", "escolas": {"BARÃO DO RIO BRANCO": [{"turma": "8A Tarde", "codigo": "2599270", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2599290", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2610911", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Téc DS Manhã", "codigo": "2702519", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DOUGLAS MIGUEL TEIXEIRA MACHADO": {"email": "douglas.teixeira.machado@escola.pr.gov.br", "telefone": "(45) 98429-4326", "escolas": {"BARÃO DO RIO BRANCO": [{"turma": "3B Manhã", "codigo": "2610924", "disciplina": "MATEMATICA II"}]}}, "JOSEMIR MARIA": {"email": "josemir.maria@escola.pr.gov.br", "telefone": "(45) 99954-9699", "escolas": {"SANTA RITA": [{"turma": "6A Tarde", "codigo": "2601691", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2601748", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Manhã", "codigo": "2601857", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2601944", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Manhã", "codigo": "2601952", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2601969", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2601995", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "RENATO GREFF": {"email": "renato.greff@escola.pr.gov.br", "telefone": "(45) 99835-6697", "escolas": {"SANTA RITA": [{"turma": "6C Tarde", "codigo": "2601770", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2601878", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "LEONARDO CABRAL DOS SANTOS": {"email": "sleonardo@escola.pr.gov.br", "telefone": "(45) 99131-0568", "escolas": {"SANTA RITA": [{"turma": "7C Tarde", "codigo": "2601891", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "MEIRE CLAUDIA BARBOSA": {"email": "meire.barbosa@escola.pr.gov.br", "telefone": "(45) 99934-2868", "escolas": {"SANTA ROSA DO OCOI": [{"turma": "3A Manhã", "codigo": "2604943", "disciplina": "MATEMATICA II"}]}}, "SAMUEL SQUINALLI CASANOVA": {"email": "casanova.samuel@escola.pr.gov.br", "telefone": "(45) 99918-8132", "escolas": {"SAO JOAO B DE LA SALLE": [{"turma": "8A Manhã", "codigo": "2603431", "disciplina": "ED DIG COMP PROG E IA"}]}}, "WELLINGTON RAIMUNDO FURTADO DA SILVA JUNIOR": {"email": "wellington.junior05@escola.pr.gov.br", "telefone": "(45) 98817-3776", "escolas": {"SAO JOAO B DE LA SALLE": [{"turma": "1A Manhã", "codigo": "2603490", "disciplina": "ED DIG COMP PROG E IA"}]}}, "AMARILDO LIPPERT": {"email": "amarildo.lippert@escola.pr.gov.br", "telefone": "(45) 99933-1301", "escolas": {"SOL DE MAIO": [{"turma": "6A Tarde", "codigo": "2605846", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2605885", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2605913", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6D Tarde", "codigo": "2605945", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2606563", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2606579", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "NATHAN HERINGER CONCEICAO DA SILVA": {"email": "nathan.conceicao.silva@escola.pr.gov.br", "telefone": "(45) 99127-5458", "escolas": {"SOL DE MAIO": [{"turma": "7C Tarde", "codigo": "2606600", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Tarde", "codigo": "2606633", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7E Tarde", "codigo": "2609256", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7F Tarde", "codigo": "2609279", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1B Manhã", "codigo": "2610419", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2610449", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2660712", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DEISE BARROS LEMOS MARQUES": {"email": "marques.deise@escola.pr.gov.br", "telefone": "(31) 97349-4564", "escolas": {"SOL DE MAIO": [{"turma": "8A Manhã", "codigo": "2609858", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Manhã", "codigo": "2609865", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Manhã", "codigo": "2606094", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2610409", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DANIEL MARTINS LOPES": {"email": "daniel.martins.lopes@escola.pr.gov.br", "telefone": "(45) 99835-2169", "escolas": {"SOL DE MAIO": [{"turma": "9A Manhã", "codigo": "2609878", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2609919", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "3B Manhã", "codigo": "2619058", "disciplina": "MATEMATICA II"}]}}, "LUZIMAR LORENZI MARTINS GOMES": {"email": "luzimar.gomes@escola.pr.gov.br", "telefone": "(45) 99902-4565", "escolas": {"SOL DE MAIO": [{"turma": "2C Manhã", "codigo": "2617334", "disciplina": "PROGRAMACAO"}]}}, "MARCELO DOS SANTOS": {"email": "marcelo.santos04@escola.pr.gov.br", "telefone": "(45) 99830-4601", "escolas": {"TAMANDARE": [{"turma": "8A Tarde", "codigo": "2625316", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Tarde", "codigo": "2625324", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Tarde", "codigo": "2625330", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2625342", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2637892", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2665240", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2671152", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2675371", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ADRIANA LEITE": {"email": "adriana.leite@escola.pr.gov.br", "telefone": "(45) 99945-2812", "escolas": {"TANCREDO DE A NEVES (Foz)": [{"turma": "6A Tarde", "codigo": "2632775", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2632782", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2664094", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2632793", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2632797", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "TEOTONIO JOSE DE SOUZA JUNIOR": {"email": "teotonio.junior@escola.pr.gov.br", "telefone": "(45) 99916-7546", "escolas": {"TANCREDO DE A NEVES (Foz)": [{"turma": "7C Manhã", "codigo": "2632805", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Manhã", "codigo": "2632812", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7E Manhã", "codigo": "2632815", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2632830", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Manhã", "codigo": "2632836", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Manhã", "codigo": "2664098", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8D Tarde", "codigo": "2632868", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8E Tarde", "codigo": "2632876", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2632883", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2632885", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Manhã", "codigo": "2632887", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9D Tarde", "codigo": "2632897", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9E Tarde", "codigo": "2632901", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2633141", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1-4 Manhã Tec DS", "codigo": "2645006", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1-1 Integral Tec EM", "codigo": "2644994", "disciplina": "ED DIG COMP PROG E IA"}]}}, "WALDECI JACINTO": {"email": "waldeci.jacinto@escola.pr.gov.br", "telefone": "(45) 99906-8932", "escolas": {"TANCREDO DE A NEVES (Foz)": [{"turma": "1-7 Manhã Tec EM", "codigo": "2645016", "disciplina": "ED DIG COMP PROG E IA"}]}}, "DAIANE GRICELE KAIUT LUDWIG": {"email": "daiane.ludwig@escola.pr.gov.br", "telefone": "(45) 99925-7476", "escolas": {"TANCREDO NEVES (Medianeira)": [{"turma": "6A Tarde", "codigo": "2630029", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2630042", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2638635", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6D Tarde", "codigo": "2638639", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Tarde", "codigo": "2630112", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2630121", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2630134", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2630300", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "MICHELE LUNKES": {"email": "michele.lunkes@escola.pr.gov.br", "telefone": "(45) 98839-3051", "escolas": {"TANCREDO NEVES (Missal)": [{"turma": "8A Manhã", "codigo": "2623213", "disciplina": "ED DIG COMP PROG E IA"}]}}, "FABIO DE SOUZA SILVA": {"email": "s.fabio23@escola.pr.gov.br", "telefone": "(45) 99907-2607", "escolas": {"TARQUINIO SANTOS": [{"turma": "6A Tarde", "codigo": "2595255", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Tarde", "codigo": "2595326", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6C Tarde", "codigo": "2595396", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6D Tarde", "codigo": "2661997", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6E Tarde", "codigo": "2662004", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Tarde", "codigo": "2595470", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Tarde", "codigo": "2595538", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7D Tarde", "codigo": "2595564", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7E Tarde", "codigo": "2595598", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Manhã", "codigo": "2595705", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Tarde", "codigo": "2595743", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8C Tarde", "codigo": "2595743", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8D Tarde", "codigo": "2595743", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9D Manhã", "codigo": "2595970", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "LUIZ FELIPE LOPES BARBOSA": {"email": "luiz.lopes.barbosa@escola.pr.gov.br", "telefone": "(45) 99805-7407", "escolas": {"TARQUINIO SANTOS": [{"turma": "7A Tarde", "codigo": "2595437", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Manhã", "codigo": "2595870", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Manhã", "codigo": "2595890", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9C Manhã", "codigo": "2595927", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2638423", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2624016", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2624047", "disciplina": "ED DIG COMP PROG E IA"}]}}, "WAGNER JORCUVICH NUNES DA SILVA": {"email": "wagner.nunes.silva@escola.pr.gov.br", "telefone": "(45) 99837-1080", "escolas": {"TARQUINIO SANTOS": [{"turma": "2B Manhã", "codigo": "2627108", "disciplina": "PROGRAMACAO"}, {"turma": "3A Manhã", "codigo": "2609392", "disciplina": "MATEMATICA II"}]}}, "DEISE DORVAL": {"email": "deise.dorval@escola.pr.gov.br", "telefone": "(45) 98804-4146", "escolas": {"TEOTONIO VILELLA": [{"turma": "8A Manhã", "codigo": "2608383", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2608145", "disciplina": "ED DIG COMP PROG E IA"}]}}, "GUILHERME GRIESANG": {"email": "guilherme.griesang@escola.pr.gov.br", "telefone": "(45) 99935-8149", "escolas": {"TEOTONIO VILELLA": [{"turma": "1A Tarde", "codigo": "2664998", "disciplina": "ED DIG COMP PROG E IA"}], "TIRADENTES": [{"turma": "7A Integral", "codigo": "2604004", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2604037", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2604066", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "1A Manhã", "codigo": "2604088", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "GILMAR TUPA RE SAPY CHAMORRO": {"email": "gilmar.chamorro@escola.pr.gov.br", "telefone": "(45) 9821-2630", "escolas": {"TEKO NEMOINGO": [{"turma": "2A Manhã", "codigo": "2663539", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LUAN DA SILVA FANK": {"email": "luan.fank@escola.pr.gov.br", "telefone": "(45) 99803-3112", "escolas": {"TIRADENTES": [{"turma": "6A Integral", "codigo": "2603975", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "ANGELA CRISTINA DE LIMA": {"email": "angela.lima@escola.pr.gov.br", "telefone": "(45) 99859-6291", "escolas": {"TRES FRONTEIRAS": [{"turma": "8A Manhã", "codigo": "2626009", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8B Manhã", "codigo": "2626021", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Manhã", "codigo": "2626031", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Manhã", "codigo": "2626044", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2668889", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1C Manhã", "codigo": "2627850", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1D Manhã", "codigo": "2668851", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1E Manhã", "codigo": "2724747", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "2E Manhã", "codigo": "2669969", "disciplina": "ED DIG COMP PROG E IA"}]}}, "YAGO SOUSA SIMOES": {"email": "yago.simoes@escola.pr.gov.br", "telefone": "(45) 99809-8513", "escolas": {"TRES FRONTEIRAS": [{"turma": "3A Manhã", "codigo": "2656852", "disciplina": "ED DIG COMP PROG E IA"}]}}, "ANDRE LUCAS FELTZ SANTOS": {"email": "andre.feltz.santos@escola.pr.gov.br", "telefone": "(45) 9861-6992", "escolas": {"ULYSSES GUIMARAES": [{"turma": "8A Manhã", "codigo": "2626009", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8D Tarde", "codigo": "2634594", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Manhã", "codigo": "2642010", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tec Manhã", "codigo": "2642010", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1A Tec Ag Manhã", "codigo": "2642079", "disciplina": "ED DIG COMP PROG E IA"}]}}, "SILVIA LETICIA LUDKE": {"email": "silvia.ludke@escola.pr.gov.br", "telefone": "(45) 99932-0006", "escolas": {"ULYSSES GUIMARAES": [{"turma": "8B Manhã", "codigo": "2624757", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8C Manhã", "codigo": "2625051", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "8F Tarde", "codigo": "2634680", "disciplina": "ED DIG COMP PROG E IA"}]}}, "LENICE MARIA GALINA FRANCISCO": {"email": "lenice.galina@escola.pr.gov.br", "telefone": "(45) 98806-1758", "escolas": {"ULYSSES GUIMARAES": [{"turma": "4A EJA Noite", "codigo": "2640311", "disciplina": "MATEMATICA II"}]}}, "MARCELO BATISTA": {"email": "marcelo.batista@escola.pr.gov.br", "telefone": "(45) 99814-3320", "escolas": {"RUI BARBOSA": [{"turma": "6A Integral", "codigo": "2600849", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "6B Integral", "codigo": "2600887", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7A Integral", "codigo": "2600926", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7B Integral", "codigo": "2600969", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "7C Integral", "codigo": "2601005", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8A Integral", "codigo": "2601048", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "8B Integral", "codigo": "2601080", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9A Integral", "codigo": "2601166", "disciplina": "ED DIG COMP PROG E ROBOTICA"}, {"turma": "9B Integral", "codigo": "2601202", "disciplina": "ED DIG COMP PROG E ROBOTICA"}]}}, "JAQUES AUGUSTO MARIANO LEITE": {"email": "jaques.leite@escola.pr.gov.br", "telefone": "", "escolas": {"RUI BARBOSA": [{"turma": "1A Integral", "codigo": "2675057", "disciplina": "ED DIG COMP PROG E IA"}]}}, "CLAUDINEI TAVARES": {"email": "tavares.claudinei@escola.pr.gov.br", "telefone": "(45) 99818-2795", "escolas": {"CENTRO EST EDUC PROFIS DE MEDIANEIRA": [{"turma": "1A Manhã", "codigo": "2659458", "disciplina": "ED DIG COMP PROG E IA"}, {"turma": "1B Manhã", "codigo": "2720403", "disciplina": "ED DIG COMP PROG E IA"}]}}};
+const SEED_TAGS = {"ALBERTO SANTOS DUMONT": ["Ramilândia", "Regular", "Atenção"], "ALMIRO SARTORI": ["Foz do Iguaçu", "Regular"], "ANGELO ANTONIO BENEDET": ["Santa Terezinha", "CCM"], "ARCANGELO NANDI": ["Santa Terezinha", "CCM"], "ARNALDO BUSATTO": ["Foz do Iguaçu", "Regular", "Atenção"], "ARTHUR DA C SILVA": ["Medianeira", "CCM"], "AURELIO PILOTO": ["Missal", "Campo"], "AYRTON SENNA DA SILVA": ["Foz do Iguaçu", "Regular", "Escola Parceira"], "BARÃO DO RIO BRANCO": ["Foz do Iguaçu", "Regular"], "BELO HORIZONTE": ["Medianeira", "Regular", "Escola Parceira"], "CAETANO DE CONTO": ["Missal", "Campo"], "CARLOS DRUM DE ANDRADE": ["Foz do Iguaçu", "CCM"], "CARLOS ZEWE COIMBRA": ["Santa Terezinha", "Regular"], "CARMELITA S DIAS": ["Foz do Iguaçu", "CCM", "Atenção"], "CASTELO BRANCO (São Miguel)": ["São Miguel", "Regular", "EJA"], "CASTELO BRANCO (Foz do Iguaçu)": ["Foz do Iguaçu", "CCM"], "CATARATAS DO IGUACU": ["Foz do Iguaçu", "Regular"], "CEEBJA PROF ORIDES B GUERRA-EF M": ["Foz do Iguaçu", "EJA"], "CENTRO EST EDUC PROFIS MANOEL M PENA": ["Foz do Iguaçu", "Profissionalizante", "Agricola"], "COELHO NETO": ["São Miguel", "Campo"], "COSTA E SILVA (Foz do Iguaçu)": ["Foz do Iguaçu", "CCM"], "COSTA E SILVA (Itaipulândia)": ["Itaipulândia", "Regular"], "DOM PEDRO II (Foz do Iguaçu)": ["Foz do Iguaçu", "Regular"], "EDUARDO MICHELIS": ["Missal", "Regular"], "EUCLIDES DA CUNHA": ["Matelândia", "Regular"], "FLAVIO WARKEN": ["Foz do Iguaçu", "Regular"], "GUSTAVO D DA SILVA": ["Foz do Iguaçu", "Regular", "Escola Parceira"], "IPE ROXO": ["Foz do Iguaçu", "CCM"], "JOAO M MONDRONE": ["Medianeira", "Regular"], "JORGE SCHIMMELPFENG": ["Foz do Iguaçu", "Regular"], "JUSCELINO K DE OLIVEIRA": ["Foz do Iguaçu", "Regular", "Escola Parceira"], "KENNEDY": ["Serranópolis", "CCM"], "MANOEL KONNER": ["Santa Terezinha", "Integral"], "MARALUCIA": ["Medianeira", "Campo"], "MARIANO C PAGANOTO": ["Foz do Iguaçu", "Regular"], "MONSENHOR GUILHERME": ["Foz do Iguaçu", "Integral"], "NAIRA FELLINI": ["Medianeira", "CCM"], "NESTOR V DOS SANTOS": ["São Miguel", "CCM"], "OLAVO BILAC": ["Medianeira", "Integral", "EJA"], "PAULO FREIRE": ["Foz do Iguaçu", "Integral", "EJA"], "PEDRO AMERICO": ["Serranópolis", "Integral"], "PEDRO II (São Miguel)": ["São Miguel", "Integral"], "PEDRO V PARIGOT DE SOUZA": ["São Miguel", "Regular"], "PIONEIROS": ["Foz do Iguaçu", "Integral"], "POL MILITAR DE FOZ DO IGUACU": ["Foz do Iguaçu", "Regular", "Atenção"], "RUI BARBOSA": ["Matelândia", "Integral", "Escola Parceira"], "SANTA RITA": ["Foz do Iguaçu", "CCM"], "SANTA ROSA DO OCOI": ["São Miguel", "Campo"], "SANTOS DUMONT": ["Missal", "Campo"], "SAO JOAO B DE LA SALLE": ["Matelândia", "Campo"], "SOL DE MAIO": ["Foz do Iguaçu", "CCM", "Atenção"], "TAMANDARE": ["Foz do Iguaçu", "Regular", "Escola Parceira"], "TANCREDO DE A NEVES": ["Foz do Iguaçu", "CCM"], "TANCREDO NEVES (Medianeira)": ["Medianeira", "CCM"], "TANCREDO NEVES (Missal)": ["Missal", "Campo"], "TARQUINIO SANTOS": ["Foz do Iguaçu", "CCM"], "TEKO NEMOINGO": ["São Miguel", "Indígena"], "TEOTONIO VILELLA": ["Missal", "Campo"], "TIRADENTES": ["Itaipulândia", "Integral"], "TRES FRONTEIRAS": ["Foz do Iguaçu", "Regular"], "ULYSSES GUIMARAES": ["Foz do Iguaçu", "Regular"], "CENTRO EST EDUC PROFIS DE MEDIANEIRA": ["Medianeira", "Profissionalizante"], "TANCREDO DE A NEVES (Foz)": ["Foz do Iguaçu", "CCM"]};
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDcLtz_i9XOTG3Pik9hjW_bMrz3FbRtt9M",
+    authDomain: "diretorio-escolas-foz.firebaseapp.com",
+    projectId: "diretorio-escolas-foz",
+    storageBucket: "diretorio-escolas-foz.firebasestorage.app",
+    messagingSenderId: "801241960",
+    appId: "1:801241960:web:ef0d74be757b57c2f9b4dd"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+
+// Estado da aplicação
+let DATA = {};
+let SCHOOLS_DATA = {};
+let SCHOOL_TAGS = {};
+let VISITS = {};
+let currentDate = new Date();
+let expProf = null;
+let expEsc = null;
+let currentView = 'professores';
+
+const TAG_STYLES = {"Foz do Iguaçu": {"color": "#3b82f6", "emoji": "📍"}, "Medianeira": {"color": "#10b981", "emoji": "📍"}, "Santa Terezinha": {"color": "#8b5cf6", "emoji": "📍"}, "São Miguel": {"color": "#f59e0b", "emoji": "📍"}, "Itaipulândia": {"color": "#06b6d4", "emoji": "📍"}, "Matelândia": {"color": "#ec4899", "emoji": "📍"}, "Missal": {"color": "#14b8a6", "emoji": "📍"}, "Serranópolis": {"color": "#6366f1", "emoji": "📍"}, "Ramilândia": {"color": "#8b5cf6", "emoji": "📍"}, "Regular": {"color": "#64748b", "emoji": "🏫"}, "CCM": {"color": "#2563eb", "emoji": "🎖️"}, "Integral": {"color": "#7c3aed", "emoji": "⏰"}, "Campo": {"color": "#059669", "emoji": "🌾"}, "EJA": {"color": "#d97706", "emoji": "📚"}, "Profissionalizante": {"color": "#0891b2", "emoji": "🎓"}, "Indígena": {"color": "#b45309", "emoji": "🪶"}, "Escola Parceira": {"color": "#1d4ed8", "emoji": "🤝"}, "Atenção": {"color": "#dc2626", "emoji": "⚠️"}, "Agricola": {"color": "#16a34a", "emoji": "🌱"}};
+
+// ───── FIREBASE ─────
+async function loadAll() {
+    try {
+        const [dSnap, vSnap] = await Promise.all([
+            getDoc(doc(db, 'diretorio', 'dados')),
+            getDoc(doc(db, 'agenda', 'visitas'))
+        ]);
+        if (dSnap.exists()) {
+            const d = dSnap.data();
+            DATA = d.professores || {};
+            SCHOOL_TAGS = d.tags || {};
+        } else {
+            // Primeira vez: migra dados iniciais para o Firebase
+            DATA = SEED_DATA;
+            SCHOOL_TAGS = SEED_TAGS;
+            await saveData();
+        }
+        if (vSnap.exists()) VISITS = vSnap.data().visits || {};
+        recalcSchools();
+    } catch(e) { console.error('Erro ao carregar dados:', e); }
+}
+
+async function saveData() {
+    try {
+        await setDoc(doc(db, 'diretorio', 'dados'), { professores: DATA, tags: SCHOOL_TAGS });
+    } catch(e) { console.error('Erro ao salvar dados:', e); alert('Erro ao salvar. Tente novamente.'); }
+}
+
+async function saveVisits() {
+    try {
+        await setDoc(doc(db, 'agenda', 'visitas'), { visits: VISITS });
+    } catch(e) { console.error('Erro ao salvar visitas:', e); }
+}
+
+// ───── RECALC SCHOOLS_DATA a partir de DATA ─────
+function recalcSchools() {
+    SCHOOLS_DATA = {};
+    Object.entries(DATA).forEach(([profName, prof]) => {
+        Object.entries(prof.escolas || {}).forEach(([escola, turmas]) => {
+            if (!SCHOOLS_DATA[escola]) SCHOOLS_DATA[escola] = { teachers: {} };
+            SCHOOLS_DATA[escola].teachers[profName] = {
+                email: prof.email,
+                telefone: prof.telefone,
+                classes: turmas
+            };
+        });
+    });
+}
+
+// ───── UTILITÁRIOS ─────
+function createTag(tagName) {
+    const style = TAG_STYLES[tagName] || {color: '#718096', emoji: '📌'};
+    return `<span class="tag" style="background:${style.color}">${style.emoji} ${tagName}</span>`;
+}
+function formatDate(date) {
+    if (!date) return null;
+    return new Date(date).toLocaleDateString('pt-BR');
+}
+function getLastVisit(schoolName) {
+    let lastDate = null;
+    Object.entries(VISITS).forEach(([date, visits]) => {
+        visits.forEach(v => {
+            if (v.school === schoolName) {
+                const d = new Date(date);
+                if (!lastDate || d > lastDate) lastDate = d;
+            }
+        });
+    });
+    return lastDate;
+}
+function getLastAttendance(teacherName) {
+    let lastDate = null;
+    Object.entries(VISITS).forEach(([date, visits]) => {
+        visits.forEach(v => {
+            if (v.teachers && v.teachers.includes(teacherName)) {
+                const d = new Date(date);
+                if (!lastDate || d > lastDate) lastDate = d;
+            }
+        });
+    });
+    return lastDate;
+}
+
+// ───── MODAIS ─────
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ── Modal: Novo Professor ──
+function openModalNovoProf() {
+    document.getElementById('modalNovoProfBody').innerHTML = `
+        <label>Nome completo *</label>
+        <input id="npNome" placeholder="Ex: JOÃO DA SILVA" style="text-transform:uppercase">
+        <label>Email</label>
+        <input id="npEmail" placeholder="email@escola.pr.gov.br">
+        <label>Telefone</label>
+        <input id="npTel" placeholder="(45) 99999-9999">
+        <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="btn" onclick="salvarNovoProf()">✅ Salvar</button>
+            <button class="btn btn-danger" onclick="closeModal('modalNovoProf')">Cancelar</button>
+        </div>`;
+    document.getElementById('modalNovoProf').classList.add('active');
+}
+
+async function salvarNovoProf() {
+    const nome = document.getElementById('npNome').value.trim().toUpperCase();
+    if (!nome) { alert('Informe o nome do professor.'); return; }
+    if (DATA[nome]) { alert('Já existe um professor com esse nome.'); return; }
+    DATA[nome] = { email: document.getElementById('npEmail').value.trim(), telefone: document.getElementById('npTel').value.trim(), escolas: {} };
+    recalcSchools();
+    await saveData();
+    closeModal('modalNovoProf');
+    renderProf(); renderEsc(); updateStats();
+    alert(`Professor "${nome}" cadastrado com sucesso!`);
+}
+
+// ── Modal: Remover Professor ──
+function openModalRemoverProf() {
+    const opts = Object.keys(DATA).sort().map(n => `<option value="${n}">${n}</option>`).join('');
+    document.getElementById('modalRemoverProfBody').innerHTML = `
+        <label>Selecione o professor</label>
+        <select id="rpSelect"><option value="">-- selecione --</option>${opts}</select>
+        <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="btn btn-danger" onclick="confirmarRemoverProf()">🗑️ Remover</button>
+            <button class="btn" onclick="closeModal('modalRemoverProf')">Cancelar</button>
+        </div>`;
+    document.getElementById('modalRemoverProf').classList.add('active');
+}
+
+async function confirmarRemoverProf() {
+    const nome = document.getElementById('rpSelect').value;
+    if (!nome) { alert('Selecione um professor.'); return; }
+    if (!confirm(`Remover "${nome}" e todas as suas turmas?`)) return;
+    delete DATA[nome];
+    recalcSchools();
+    await saveData();
+    closeModal('modalRemoverProf');
+    renderProf(); renderEsc(); updateStats();
+}
+
+// ── Modal: Nova Turma ──
+function openModalNovaTurma() {
+    const profs = Object.keys(DATA).sort().map(n => `<option value="${n}">${n}</option>`).join('');
+    const escolas = Object.keys(SCHOOLS_DATA).sort();
+    // Listar todas escolas únicas (das existentes + novas que o user queira)
+    const escolasOpts = escolas.map(e => `<option value="${e}">${e}</option>`).join('');
+    document.getElementById('modalNovaTurmaBody').innerHTML = `
+        <label>Turma *</label>
+        <input id="ntTurma" placeholder="Ex: 8ºA Tarde, 1ªC Noite">
+        <label>Disciplina *</label>
+        <input id="ntDisc" placeholder="Ex: ED DIG COMP PROG E IA">
+        <label>Professor *</label>
+        <select id="ntProf"><option value="">-- selecione --</option>${profs}</select>
+        <label>Escola *</label>
+        <select id="ntEscola" onchange="checkNovaEscola()">
+            <option value="">-- selecione --</option>
+            ${escolasOpts}
+            <option value="__nova__">➕ Nova escola...</option>
+        </select>
+        <div id="novaEscolaDiv" style="display:none;margin-top:6px">
+            <input id="ntNovaEscola" placeholder="Nome da nova escola (em maiúsculas)">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="btn" onclick="salvarNovaTurma()">✅ Salvar</button>
+            <button class="btn btn-danger" onclick="closeModal('modalNovaTurma')">Cancelar</button>
+        </div>`;
+    document.getElementById('modalNovaTurma').classList.add('active');
+}
+
+function checkNovaEscola() {
+    const val = document.getElementById('ntEscola').value;
+    document.getElementById('novaEscolaDiv').style.display = val === '__nova__' ? 'block' : 'none';
+}
+
+async function salvarNovaTurma() {
+    const turma = document.getElementById('ntTurma').value.trim();
+    const disc = document.getElementById('ntDisc').value.trim();
+    const prof = document.getElementById('ntProf').value;
+    let escola = document.getElementById('ntEscola').value;
+    if (escola === '__nova__') escola = document.getElementById('ntNovaEscola').value.trim().toUpperCase();
+
+    if (!turma || !disc || !prof || !escola) { alert('Preencha todos os campos obrigatórios.'); return; }
+    if (!DATA[prof]) { alert('Professor não encontrado.'); return; }
+    if (!DATA[prof].escolas[escola]) DATA[prof].escolas[escola] = [];
+    DATA[prof].escolas[escola].push({ turma, disciplina: disc, codigo: '' });
+    recalcSchools();
+    await saveData();
+    closeModal('modalNovaTurma');
+    renderProf(); renderEsc(); updateStats();
+    alert(`Turma "${turma}" adicionada a ${prof} em ${escola}!`);
+}
+
+// ── Modal: Remover Turma ──
+function openModalRemoverTurma() {
+    const profs = Object.keys(DATA).sort().map(n => `<option value="${n}">${n}</option>`).join('');
+    document.getElementById('modalRemoverTurmaBody').innerHTML = `
+        <label>Professor</label>
+        <select id="rtProf" onchange="carregarTurmasProf()"><option value="">-- selecione --</option>${profs}</select>
+        <div id="rtTurmasDiv"></div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="btn btn-danger" onclick="confirmarRemoverTurma()">🗑️ Remover turma</button>
+            <button class="btn" onclick="closeModal('modalRemoverTurma')">Cancelar</button>
+        </div>`;
+    document.getElementById('modalRemoverTurma').classList.add('active');
+}
+
+function carregarTurmasProf() {
+    const prof = document.getElementById('rtProf').value;
+    const div = document.getElementById('rtTurmasDiv');
+    if (!prof || !DATA[prof]) { div.innerHTML = ''; return; }
+    let opts = '<option value="">-- selecione a turma --</option>';
+    Object.entries(DATA[prof].escolas).forEach(([escola, turmas]) => {
+        turmas.forEach((t, i) => {
+            opts += `<option value="${escola}|||${i}">${escola} — ${t.turma} (${t.disciplina})</option>`;
+        });
+    });
+    div.innerHTML = `<label>Turma</label><select id="rtTurma">${opts}</select>`;
+}
+
+async function confirmarRemoverTurma() {
+    const prof = document.getElementById('rtProf').value;
+    const sel = document.getElementById('rtTurma')?.value;
+    if (!prof || !sel) { alert('Selecione professor e turma.'); return; }
+    const [escola, idx] = sel.split('|||');
+    const turma = DATA[prof].escolas[escola][parseInt(idx)];
+    if (!confirm(`Remover turma "${turma.turma}" de ${prof} em ${escola}?`)) return;
+    DATA[prof].escolas[escola].splice(parseInt(idx), 1);
+    if (DATA[prof].escolas[escola].length === 0) delete DATA[prof].escolas[escola];
+    recalcSchools();
+    await saveData();
+    closeModal('modalRemoverTurma');
+    renderProf(); renderEsc(); updateStats();
+}
+
+// ── Modal: Tags ──
+function openModalTags() {
+    const escolas = Object.keys(SCHOOLS_DATA).sort();
+    const opts = escolas.map(e => `<option value="${e}">${e}</option>`).join('');
+    const tagOpts = Object.keys(TAG_STYLES).map(t => `<option value="${t}">${TAG_STYLES[t].emoji} ${t}</option>`).join('');
+    document.getElementById('modalTagsBody').innerHTML = `
+        <label>Escola</label>
+        <select id="tagEscola" onchange="renderTagsEscola()">${opts}</select>
+        <div id="tagsAtuaisDiv" style="margin:10px 0"></div>
+        <label>Adicionar tag</label>
+        <div style="display:flex;gap:8px">
+            <select id="tagNova" style="flex:1">${tagOpts}</select>
+            <button class="btn" onclick="adicionarTag()" style="width:auto;padding:8px 16px">Adicionar</button>
+        </div>
+        <div style="margin-top:10px">
+            <button class="btn" onclick="closeModal('modalTags')">Fechar</button>
+        </div>`;
+    document.getElementById('modalTags').classList.add('active');
+    if (escolas.length > 0) {
+        document.getElementById('tagEscola').value = escolas[0];
+        renderTagsEscola();
+    }
+}
+
+function renderTagsEscola() {
+    const escola = document.getElementById('tagEscola').value;
+    const tags = SCHOOL_TAGS[escola] || [];
+    const html = tags.length === 0 ? '<em style="color:#999">Sem tags</em>' :
+        tags.map((t, i) => `${createTag(t)} <button onclick="removerTag('${escola}',${i})" style="background:#ef4444;color:white;border:none;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:0.75em">✕</button> `).join('');
+    document.getElementById('tagsAtuaisDiv').innerHTML = `<div style="margin-bottom:6px"><strong>Tags atuais:</strong></div>${html}`;
+}
+
+async function adicionarTag() {
+    const escola = document.getElementById('tagEscola').value;
+    const tag = document.getElementById('tagNova').value;
+    if (!SCHOOL_TAGS[escola]) SCHOOL_TAGS[escola] = [];
+    if (SCHOOL_TAGS[escola].includes(tag)) { alert('Essa tag já existe.'); return; }
+    SCHOOL_TAGS[escola].push(tag);
+    await saveData();
+    renderTagsEscola();
+    renderEsc();
+}
+
+async function removerTag(escola, idx) {
+    SCHOOL_TAGS[escola].splice(idx, 1);
+    await saveData();
+    renderTagsEscola();
+    renderEsc();
+}
+
+// ───── STATS ─────
+function updateStats() {
+    let totTur = 0;
+    Object.values(DATA).forEach(p => Object.values(p.escolas).forEach(ts => totTur += ts.length));
+    if (currentView === 'professores') {
+        document.getElementById('stat1').textContent = Object.keys(DATA).length;
+        document.getElementById('stat2').textContent = Object.keys(SCHOOLS_DATA).length;
+        document.getElementById('stat3').textContent = totTur;
+    } else if (currentView === 'escolas') {
+        document.getElementById('stat1').textContent = Object.keys(SCHOOLS_DATA).length;
+        document.getElementById('stat2').textContent = Object.keys(DATA).length;
+    } else {
+        document.getElementById('stat1').textContent = Object.keys(VISITS).reduce((s, d) => s + VISITS[d].length, 0);
+    }
+}
+
+// ───── VIEWS ─────
+function switchView(view, el) {
+    currentView = view;
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(`view-${view}`).classList.add('active');
+    updateStats();
+    if (view === 'agenda') renderCalendar();
+}
+
+// ───── RENDER PROFESSORES ─────
+function renderProf() {
+    const q = document.getElementById('searchProf').value.toLowerCase();
+    const g = document.getElementById('gridProf');
+    g.innerHTML = '';
+    let found = 0;
+    Object.entries(DATA).sort((a,b) => a[0].localeCompare(b[0])).forEach(([name, prof]) => {
+        const match = !q || name.toLowerCase().includes(q) || (prof.email||'').toLowerCase().includes(q) ||
+            Object.keys(prof.escolas||{}).some(e => e.toLowerCase().includes(q)) ||
+            Object.values(prof.escolas||{}).some(ts => ts.some(t => t.turma.toLowerCase().includes(q) || t.disciplina.toLowerCase().includes(q)));
+        if (!match) return;
+        found++;
+        let totTurmas = 0;
+        Object.values(prof.escolas||{}).forEach(ts => totTurmas += ts.length);
+        const lastStr = formatDate(getLastAttendance(name));
+        const id = 'p' + btoa(encodeURIComponent(name)).replace(/[^a-zA-Z0-9]/g,'');
+        let escolasHtml = '';
+        Object.entries(prof.escolas||{}).forEach(([e, ts]) => {
+            const tagsHtml = (SCHOOL_TAGS[e]||[]).map(t => createTag(t)).join('');
+            const thtml = ts.map(t => `<div class="class"><div class="class-name">${t.turma}</div><div class="class-disc">${t.disciplina}</div></div>`).join('');
+            escolasHtml += `<div class="school"><div class="school-header"><div class="school-name">${e}</div></div>${tagsHtml?`<div class="tags">${tagsHtml}</div>`:''}<div class="classes">${thtml}</div></div>`;
+        });
+        const c = document.createElement('div');
+        c.className = 'card'; c.id = id;
+        c.innerHTML = `
+            <div class="header" onclick="toggleProf('${id}')">
+                <div>
+                    <div class="name">${name}</div>
+                    <div class="summary">${Object.keys(prof.escolas||{}).length} escola(s) · ${totTurmas} turma(s)</div>
+                    ${lastStr ? `<div class="last-visit">📅 Último atendimento: ${lastStr}</div>` : ''}
+                </div>
+                <div class="icon">▼</div>
+            </div>
+            <div class="body">
+                <div class="sec">
+                    <div class="sec-title">📞 Contato</div>
+                    <div class="contact">
+                        <div class="contact-item">📧 ${prof.email||'—'}</div>
+                        ${prof.telefone ? `<div class="contact-item">📱 ${prof.telefone}</div>` : ''}
+                    </div>
+                </div>
+                <div><div class="sec-title">🏫 Escolas e Turmas</div>${escolasHtml}</div>
+                <button class="btn" onclick="toggleProf('${id}')">Fechar</button>
+            </div>`;
+        g.appendChild(c);
+    });
+    if (!found) g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;background:white;border-radius:12px;color:#718096;font-size:1.3em;border:3px solid #e2e8f0">Nenhum professor encontrado</div>';
+}
+
+// ───── RENDER ESCOLAS ─────
+function renderEsc() {
+    const q = document.getElementById('searchEsc').value.toLowerCase();
+    const g = document.getElementById('gridEsc');
+    g.innerHTML = '';
+    let found = 0;
+    Object.entries(SCHOOLS_DATA).sort((a,b) => a[0].localeCompare(b[0])).forEach(([schoolName, schoolData]) => {
+        const teacherNames = Object.keys(schoolData.teachers).join(' ').toLowerCase();
+        const disciplines = Object.values(schoolData.teachers).map(t => t.classes.map(c => c.disciplina).join(' ')).join(' ').toLowerCase();
+        const match = !q || schoolName.toLowerCase().includes(q) || teacherNames.includes(q) || disciplines.includes(q);
+        if (!match) return;
+        found++;
+        const numTeachers = Object.keys(schoolData.teachers).length;
+        let numClasses = 0;
+        Object.values(schoolData.teachers).forEach(t => numClasses += t.classes.length);
+        const lastVisitStr = formatDate(getLastVisit(schoolName));
+        const id = 's' + btoa(encodeURIComponent(schoolName)).replace(/[^a-zA-Z0-9]/g,'');
+        const tags = SCHOOL_TAGS[schoolName] || [];
+        const tagsHtml = tags.map(t => createTag(t)).join('');
+        let teachersHtml = '';
+        Object.entries(schoolData.teachers).sort((a,b) => a[0].localeCompare(b[0])).forEach(([teacherName, td]) => {
+            const classesHtml = td.classes.map(c => `<div class="class"><div class="class-name">${c.turma}</div><div class="class-disc">${c.disciplina}</div></div>`).join('');
+            teachersHtml += `<div class="teacher-item"><div class="teacher-name">👨‍🏫 ${teacherName}</div><div class="teacher-contact">📧 ${td.email||''}${td.telefone ? ` | 📱 ${td.telefone}` : ''}</div><div class="classes">${classesHtml}</div></div>`;
+        });
+        const c = document.createElement('div');
+        c.className = 'card'; c.id = id;
+        c.innerHTML = `
+            <div class="header" onclick="toggleEsc('${id}')">
+                <div>
+                    <div class="name">${schoolName}</div>
+                    <div class="summary">${numTeachers} professor(es) · ${numClasses} turma(s)</div>
+                    ${lastVisitStr ? `<div class="last-visit">📅 Última visita: ${lastVisitStr}</div>` : ''}
+                    ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ''}
+                </div>
+                <div class="icon">▼</div>
+            </div>
+            <div class="body">
+                <div class="sec"><div class="sec-title">👨‍🏫 Professores e Turmas</div>${teachersHtml}</div>
+                <button class="btn" onclick="toggleEsc('${id}')">Fechar</button>
+            </div>`;
+        g.appendChild(c);
+    });
+    if (!found) g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;background:white;border-radius:12px;color:#718096;font-size:1.3em;border:3px solid #e2e8f0">Nenhuma escola encontrada</div>';
+}
+
+// ───── TOGGLE CARDS ─────
+function toggleProf(id) {
+    const c = document.getElementById(id);
+    if (expProf && expProf !== id) { const p = document.getElementById(expProf); if(p) p.classList.remove('expanded'); }
+    c.classList.toggle('expanded');
+    expProf = c.classList.contains('expanded') ? id : null;
+    if (expProf) setTimeout(() => c.scrollIntoView({behavior:'smooth',block:'nearest'}), 100);
+}
+function toggleEsc(id) {
+    const c = document.getElementById(id);
+    if (expEsc && expEsc !== id) { const p = document.getElementById(expEsc); if(p) p.classList.remove('expanded'); }
+    c.classList.toggle('expanded');
+    expEsc = c.classList.contains('expanded') ? id : null;
+    if (expEsc) setTimeout(() => c.scrollIntoView({behavior:'smooth',block:'nearest'}), 100);
+}
+
+// ───── CALENDÁRIO ─────
+function renderCalendar() {
+    const year = currentDate.getFullYear(), month = currentDate.getMonth();
+    const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    document.getElementById('currentMonth').textContent = `${monthNames[month]} ${year}`;
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const daysInPrevMonth = new Date(year, month, 0).getDate();
+    const cal = document.getElementById('calendarDays');
+    cal.innerHTML = '';
+    const today = new Date();
+    const isCurrentMonth = today.getFullYear()===year && today.getMonth()===month;
+    for (let i=firstDay-1; i>=0; i--) {
+        const div = document.createElement('div');
+        div.className = 'calendar-day other-month';
+        div.innerHTML = `<div class="calendar-day-number">${daysInPrevMonth-i}</div>`;
+        cal.appendChild(div);
+    }
+    for (let day=1; day<=daysInMonth; day++) {
+        const div = document.createElement('div');
+        div.className = 'calendar-day';
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const hasVisits = VISITS[dateStr] && VISITS[dateStr].length > 0;
+        if (isCurrentMonth && day===today.getDate()) div.classList.add('today');
+        if (hasVisits) div.classList.add('has-visit');
+        div.innerHTML = `<div class="calendar-day-number">${day}</div>${hasVisits?'<div class="calendar-day-indicator"></div>':''}`;
+        div.onclick = () => openDayModal(dateStr);
+        cal.appendChild(div);
+    }
+    const total = cal.children.length;
+    const rem = total%7===0 ? 0 : 7-(total%7);
+    for (let i=1; i<=rem; i++) {
+        const div = document.createElement('div');
+        div.className = 'calendar-day other-month';
+        div.innerHTML = `<div class="calendar-day-number">${i}</div>`;
+        cal.appendChild(div);
+    }
+}
+function previousMonth() { currentDate.setMonth(currentDate.getMonth()-1); renderCalendar(); }
+function nextMonth() { currentDate.setMonth(currentDate.getMonth()+1); renderCalendar(); }
+function today() { currentDate = new Date(); renderCalendar(); }
+
+function openDayModal(dateStr) {
+    const visits = VISITS[dateStr] || [];
+    const date = new Date(dateStr+'T12:00:00');
+    const formattedDate = date.toLocaleDateString('pt-BR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    let html = `<p style="color:#666;margin-bottom:15px">${formattedDate}</p>`;
+    if (visits.length === 0) {
+        html += '<p style="color:#999;text-align:center;padding:20px">Nenhuma visita registrada</p>';
+    } else {
+        visits.forEach((v, i) => {
+            html += `<div style="background:#f7fafc;border-radius:8px;padding:15px;margin-bottom:10px;border-left:4px solid #667eea">
+                <div style="font-weight:bold;color:#1a202c">🕐 ${v.time} — ${v.school}</div>
+                ${v.teachers&&v.teachers.length>0 ? `<div style="margin-top:5px;color:#4a5568">👨‍🏫 ${v.teachers.join(', ')}</div>` : ''}
+                ${v.obs ? `<div style="margin-top:5px;color:#718096;font-style:italic">📝 ${v.obs}</div>` : ''}
+                <button class="btn btn-small btn-danger" style="margin-top:8px" onclick="deleteVisit('${dateStr}',${i})">🗑️ Excluir</button>
+            </div>`;
+        });
+    }
+    html += `<button class="btn" style="margin-top:10px" onclick="openAddVisitModal('${dateStr}')">➕ Adicionar visita</button>
+             <button class="btn" style="margin-top:10px;margin-left:8px;background:#64748b" onclick="closeModal('dayModal')">Fechar</button>`;
+    document.getElementById('dayModalTitle').textContent = 'Visitas do Dia';
+    document.getElementById('dayModalBody').innerHTML = html;
+    document.getElementById('dayModal').classList.add('active');
+}
+
+function openAddVisitModal(dateStr) {
+    closeModal('dayModal');
+    const schoolOpts = Object.keys(SCHOOLS_DATA).sort().map(s => `<option value="${s}">${s}</option>`).join('');
+    document.getElementById('visitModalTitle').textContent = `Nova Visita`;
+    document.getElementById('visitModalBody').innerHTML = `
+        <input type="hidden" id="visitDateStr" value="${dateStr}">
+        <label>Horário</label><input type="time" id="visitTime" value="08:00">
+        <label>Escola</label><select id="visitSchool" onchange="updateTeachersList()">${schoolOpts}</select>
+        <label>Professores presentes</label>
+        <div id="teachersList" style="max-height:200px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;padding:10px"></div>
+        <label>Observações</label>
+        <textarea id="visitObs" rows="2" placeholder="Opcional..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn" onclick="addVisit()">✅ Salvar</button>
+            <button class="btn btn-danger" onclick="closeModal('visitModal')">Cancelar</button>
+        </div>`;
+    document.getElementById('visitModal').classList.add('active');
+    updateTeachersList();
+}
+
+function updateTeachersList() {
+    const school = document.getElementById('visitSchool')?.value;
+    const div = document.getElementById('teachersList');
+    if (!school || !SCHOOLS_DATA[school]) { if(div) div.innerHTML=''; return; }
+    div.innerHTML = Object.keys(SCHOOLS_DATA[school].teachers).sort().map(t =>
+        `<label style="display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer">
+            <input type="checkbox" class="teacher-checkbox" value="${t}"> ${t}
+        </label>`).join('');
+}
+
+async function addVisit() {
+    const dateStr = document.getElementById('visitDateStr').value;
+    const time = document.getElementById('visitTime').value;
+    const school = document.getElementById('visitSchool').value;
+    const obs = document.getElementById('visitObs').value.trim();
+    if (!time || !school) { alert('Preencha os campos obrigatórios!'); return; }
+    const selectedTeachers = Array.from(document.querySelectorAll('.teacher-checkbox:checked')).map(cb => cb.value);
+    if (!VISITS[dateStr]) VISITS[dateStr] = [];
+    VISITS[dateStr].push({ time, school, teachers: selectedTeachers, obs });
+    VISITS[dateStr].sort((a,b) => a.time.localeCompare(b.time));
+    await saveVisits();
+    closeModal('visitModal');
+    openDayModal(dateStr);
+    renderCalendar();
+    renderProf();
+    renderEsc();
+}
+
+async function deleteVisit(dateStr, index) {
+    if (!confirm('Tem certeza que deseja excluir esta visita?')) return;
+    VISITS[dateStr].splice(index, 1);
+    if (VISITS[dateStr].length === 0) delete VISITS[dateStr];
+    await saveVisits();
+    openDayModal(dateStr);
+    renderCalendar();
+    renderProf();
+    renderEsc();
+}
+
+// ───── INIT ─────
+async function init() {
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    await loadAll();
+    document.getElementById('loadingOverlay').style.display = 'none';
+    updateStats();
+    renderProf();
+    renderEsc();
+    renderCalendar();
+}
+
+document.addEventListener('click', e => { if(e.target.classList.contains('modal')) e.target.classList.remove('active'); });
+
+// Expor ao escopo global
+window.switchView = switchView;
+window.toggleProf = toggleProf;
+window.toggleEsc = toggleEsc;
+window.openDayModal = openDayModal;
+window.openAddVisitModal = openAddVisitModal;
+window.addVisit = addVisit;
+window.deleteVisit = deleteVisit;
+window.closeModal = closeModal;
+window.previousMonth = previousMonth;
+window.nextMonth = nextMonth;
+window.today = today;
+window.updateTeachersList = updateTeachersList;
+window.openModalNovoProf = openModalNovoProf;
+window.salvarNovoProf = salvarNovoProf;
+window.openModalRemoverProf = openModalRemoverProf;
+window.confirmarRemoverProf = confirmarRemoverProf;
+window.openModalNovaTurma = openModalNovaTurma;
+window.salvarNovaTurma = salvarNovaTurma;
+window.checkNovaEscola = checkNovaEscola;
+window.openModalRemoverTurma = openModalRemoverTurma;
+window.carregarTurmasProf = carregarTurmasProf;
+window.confirmarRemoverTurma = confirmarRemoverTurma;
+window.openModalTags = openModalTags;
+window.renderTagsEscola = renderTagsEscola;
+window.adicionarTag = adicionarTag;
+window.removerTag = removerTag;
+
+window.addEventListener('DOMContentLoaded', init);
+
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    function aplicarFiltro(inputId) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        input.addEventListener("input", function() {
+            const termo = input.value.toLowerCase().trim();
+            const cards = document.querySelectorAll(".card");
+
+            cards.forEach(card => {
+                if (card.classList.contains("stat-card")) return;
+
+                const texto = card.innerText.toLowerCase();
+                if (texto.includes(termo)) {
+                    card.style.display = "";
+                } else {
+                    card.style.display = "none";
+                }
+            });
+        });
+    }
+
+    aplicarFiltro("searchProf");
+    aplicarFiltro("searchEsc");
+
+});
+</script>
+
+</body>
+</html>
